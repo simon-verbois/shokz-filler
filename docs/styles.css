@@ -31,3 +31,10 @@ footer { border-top: 1px solid var(--surface); padding-top: 24px; color: var(--m
   .overview { display: none; }
   .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 }
+header { position: relative; }
+.language-picker { position: absolute; top: 0; right: 0; }
+.language-picker summary { cursor: pointer; min-height: 44px; padding: 8px 16px; border: 1px solid var(--muted); border-radius: 22px; }
+.language-picker summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.language-picker ul { position: absolute; right: 0; margin: 8px 0 0; padding: 8px 0; list-style: none; background: var(--surface); border-radius: 12px; min-width: 160px; z-index: 1; }
+.language-picker a { display: block; padding: 8px 16px; }
+.language-picker a[aria-current] { font-weight: 700; }

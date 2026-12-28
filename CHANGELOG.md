@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- The project now has a website with screenshots and a fuller guide.
+- The project now has a website with screenshots, in five languages, and a fuller guide.
 
 ## 2026.53.1 - 2026-12-28
 

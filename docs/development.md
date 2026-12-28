@@ -18,3 +18,6 @@ headset on an emulator:
     adb shell sm partition disk:7,424 public
 
 The screenshots in `screenshots/` use invented songs and books only.
+
+The site is built from `site-template.html` and `locales/` with `python3 scripts/build_site.py` (output in
+`build/site`). A new text goes in all five locale files.

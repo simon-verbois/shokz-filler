@@ -3,7 +3,7 @@ name: Presentation site
 on:
   push:
     branches: [main]
-    paths: [docs/**, .github/workflows/pages.yml]
+    paths: [docs/**, scripts/build_site.py, .github/workflows/pages.yml]
   workflow_dispatch:
 
 permissions:
@@ -18,10 +18,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - name: Collect the public site files
-        run: |
-          mkdir -p build/site
-          cp -r docs/index.html docs/styles.css docs/assets docs/screenshots build/site/
+      - name: Build the five-language site
+        run: python3 scripts/build_site.py
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:
