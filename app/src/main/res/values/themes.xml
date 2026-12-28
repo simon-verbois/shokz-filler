@@ -1,0 +1,5 @@
+<resources>
+    <style name="Theme.ShokzFiller" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#0B1119</item>
+    </style>
+</resources>
