@@ -140,20 +140,20 @@ fun SearchBar(query: String, hint: String, onChange: (String) -> Unit, onSearch:
 @Composable
 fun PlayButton(app: ShokzApp, item: Playable) {
     val flow =
-        remember(item.id) {
-            app.player.state
-                .map { if (it.id == item.id && it.error.isEmpty()) it.loading to it.playing else null }
+        remember(app, item.id) {
+            app.player.rowPlayback
+                .map { state -> state?.takeIf { it.id == item.id } }
                 .distinctUntilChanged()
         }
     val state by flow.collectAsState(null)
     IconButton({ app.player.toggle(item) }) {
-        val (loading, playing) = state ?: (null to false)
+        val loading = state?.loading
         when {
             loading != null -> {
                 if (loading > 0f) CircularProgressIndicator({ loading }, Modifier.size(24.dp))
                 else CircularProgressIndicator(Modifier.size(24.dp))
             }
-            playing -> Glyph(R.drawable.ic_pause, stringResource(R.string.pause))
+            state?.playing == true -> Glyph(R.drawable.ic_pause, stringResource(R.string.pause))
             else -> Icon(Icons.Default.PlayArrow, stringResource(R.string.listen))
         }
     }

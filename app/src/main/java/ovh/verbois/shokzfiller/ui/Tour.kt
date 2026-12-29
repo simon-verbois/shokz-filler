@@ -48,12 +48,12 @@ class TourTargets {
     val bounds = mutableStateMapOf<String, Rect>()
 }
 
-val LocalTourTargets = compositionLocalOf { TourTargets() }
+val LocalTourTargets = compositionLocalOf<TourTargets?> { null }
 
 fun Modifier.tourTarget(key: String): Modifier =
     composed {
         val targets = LocalTourTargets.current
-        onGloballyPositioned { targets.bounds[key] = it.boundsInRoot() }
+        if (targets == null) this else onGloballyPositioned { targets.bounds[key] = it.boundsInRoot() }
     }
 
 enum class Page { Music, Books, Headset, Transfers, Settings }
@@ -89,7 +89,7 @@ fun TourOverlay(index: Int, onIndex: (Int) -> Unit, onClose: () -> Unit) {
     var origin by remember { mutableStateOf(Offset.Zero) }
     var height by remember { mutableStateOf(0f) }
     BackHandler { if (index == 0) onClose() else onIndex(index - 1) }
-    val target = targets.bounds[step.target]?.translate(-origin)
+    val target = targets?.bounds?.get(step.target)?.translate(-origin)
     val accent = MaterialTheme.colorScheme.primary
     Box(
         Modifier.fillMaxSize()

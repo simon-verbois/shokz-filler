@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Scrolling uses lightweight translucent glass with cached highlights. Live background refraction was removed to reduce graphics work, including while the player is open.
+- Cover thumbnails are decoded close to their display size to reduce memory use and scrolling work.
+
 ## 2026.53.3 - 2026-12-29
 
 - New glass look: the title, actions, tabs, player, send button and navigation float above the lists, which scroll underneath. Refraction needs a recent Android; older phones show a simpler veil.

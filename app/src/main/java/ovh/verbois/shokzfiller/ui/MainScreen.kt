@@ -1,23 +1,18 @@
 package ovh.verbois.shokzfiller.ui
 
-import kotlin.math.roundToInt
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.foundation.layout.offset
 import androidx.compose.animation.core.Animatable
-import dev.chrisbanes.haze.glass.hazeGlassContainer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.clickable
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.LocalContentColor
@@ -32,7 +27,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import dev.chrisbanes.haze.rememberHazeState
 import ovh.verbois.shokzfiller.data.songCover
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
@@ -83,7 +77,7 @@ import ovh.verbois.shokzfiller.ShokzApp
 import ovh.verbois.shokzfiller.update.UpdateStage
 
 private const val TOUR_SEEN = "guidedTourSeen"
-/** Pixels scrolled one way before the navigation folds or unfolds. */
+/** Distance in dp scrolled one way before the navigation folds or unfolds. */
 private const val FOLD_AFTER = 60f
 private const val OFFERED = "updateOffered"
 
@@ -97,7 +91,8 @@ fun MainScreen(app: ShokzApp, build: (settings: () -> Unit, tour: () -> Unit, se
         var before by rememberSaveable { mutableStateOf<Page?>(null) }
         var sending by rememberSaveable { mutableStateOf(false) }
         var reviewing by rememberSaveable { mutableStateOf(false) }
-        val targets = remember { TourTargets() }
+        val touring = tour >= 0
+        val targets = remember(touring) { if (touring) TourTargets() else null }
         val actions =
             build(
                 { settings = true },
@@ -130,14 +125,13 @@ fun MainScreen(app: ShokzApp, build: (settings: () -> Unit, tour: () -> Unit, se
             before = null
         }
 
-        val haze = rememberHazeState()
-        CompositionLocalProvider(LocalTourTargets provides targets, LocalHaze provides haze) {
+        CompositionLocalProvider(LocalTourTargets provides targets) {
             Surface(Modifier.fillMaxSize()) {
                 Box {
                     if (settings) {
                         SettingsScreen(app, actions) { settings = false }
                     } else {
-                        Home(app, actions, page, tour >= 0, { page = it }, { sending = true }, { reviewing = true })
+                        Home(app, actions, page, touring, { page = it }, { sending = true }, { reviewing = true })
                         val deeper =
                             page == Page.Music && (app.browser.details.isNotEmpty() || app.browser.searching) ||
                                 page == Page.Headset && (app.files.path != null || app.files.selection.isNotEmpty()) ||
@@ -205,22 +199,23 @@ private fun Home(
     var bars by remember { mutableStateOf(0) }
     // Scrolling down folds the navigation away, scrolling back up brings it out again.
     var folded by remember(page) { mutableStateOf(false) }
+    val foldAfter = with(density) { FOLD_AFTER.dp.toPx() }
     val folding =
-        remember(page) {
+        remember(page, foldAfter) {
             object : NestedScrollConnection {
                 var travel = 0f
 
                 override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
                     if (consumed.y * travel < 0) travel = 0f
-                    travel += consumed.y
-                    if (travel < -FOLD_AFTER) folded = true else if (travel > FOLD_AFTER) folded = false
+                    travel = (travel + consumed.y).coerceIn(-foldAfter, foldAfter)
+                    if (travel <= -foldAfter) folded = true else if (travel >= foldAfter) folded = false
                     return Offset.Zero
                 }
             }
         }
     val compact = folded && !wide && !touring
     val current = items.indexOfFirst { it.first == page }.coerceAtLeast(0)
-    val slide by lensPosition(current)
+    val slide = lensPosition(current)
 
     Row(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         if (wide) {
@@ -267,9 +262,7 @@ private fun Home(
                     // The lists keep the room of the unfolded bars, so folding never makes them jump.
                     .onSizeChanged { if (!compact) bars = it.height }
                     .navigationBarsPadding()
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
-                    // Bubbles closer than this join like drops; at rest they stay just apart.
-                    .hazeGlassContainer(mergeDistance = 12.dp),
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 val songs = app.browser.selection.size
@@ -284,7 +277,7 @@ private fun Home(
                 }
                 Message(app)
                 Row(verticalAlignment = Alignment.Bottom) {
-                    AnimatedVisibility(compact) {
+                    Bubble(compact) {
                         GlassBox(Modifier.padding(end = 8.dp).size(60.dp)) {
                             Box(
                                 Modifier.clickable(onClickLabel = items[current].third) { folded = false },
@@ -300,7 +293,7 @@ private fun Home(
                     GlassBox(Modifier.fillMaxWidth().tourTarget("navigation")) {
                         LensRow(
                             items.size,
-                            { slide },
+                            { slide.value },
                             Modifier.padding(5.dp),
                             onDrag = { onPage(items[it].first) },
                         ) { i, placed ->
@@ -314,13 +307,13 @@ private fun Home(
     }
 }
 
-/** A floating piece that grows out of its neighbours and shrinks back into them. */
+/** Animate the surface without changing its layout size on each frame. */
 @Composable
-private fun ColumnScope.Bubble(visible: Boolean, content: @Composable () -> Unit) =
+private fun Bubble(visible: Boolean, content: @Composable () -> Unit) =
     AnimatedVisibility(
         visible,
-        enter = fadeIn() + expandVertically(spring(dampingRatio = 0.7f, stiffness = 400f)),
-        exit = fadeOut() + shrinkVertically(),
+        enter = scaleIn(spring(dampingRatio = 0.8f, stiffness = 450f), initialScale = 0.85f),
+        exit = scaleOut(targetScale = 0.85f) + fadeOut(),
     ) { content() }
 
 /** One entry of the floating navigation. */
@@ -352,10 +345,10 @@ private fun SelectionBar(label: String, onSend: () -> Unit, onClear: () -> Unit)
     val apart = remember { Animatable(0f) }
     LaunchedEffect(Unit) { apart.animateTo(1f, spring(dampingRatio = 0.65f, stiffness = 120f)) }
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-        GlassBox(Modifier.weight(1f), tint = Color(0x7319B8B8)) {
+        GlassBox(Modifier.weight(1f), tint = ACCENT_GLASS) {
             TextButton(onSend, Modifier.height(52.dp)) { Text(label, color = Color.White, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold) }
         }
-        GlassBox(Modifier.offset { IntOffset((-(1 - apart.value) * 62.dp.toPx()).roundToInt(), 0) }.size(52.dp)) {
+        GlassBox(Modifier.graphicsLayer { translationX = -(1 - apart.value) * 62.dp.toPx() }.size(52.dp)) {
             IconButton(onClear) { Icon(Icons.Default.Close, stringResource(R.string.clear)) }
         }
     }

@@ -1,6 +1,5 @@
 package ovh.verbois.shokzfiller.ui
 
-import dev.chrisbanes.haze.rememberHazeState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onSizeChanged
@@ -78,11 +77,9 @@ fun SendDialog(app: ShokzApp, actions: Actions, onDismiss: () -> Unit) {
         }
     }
     Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        // A window of its own: its glass refracts its own content.
-        val haze = rememberHazeState()
         var bar by remember { mutableStateOf(0) }
         val density = LocalDensity.current
-        CompositionLocalProvider(LocalHaze provides haze, LocalBottomBars provides with(density) { bar.toDp() }) {
+        CompositionLocalProvider(LocalBottomBars provides with(density) { bar.toDp() }) {
             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                 GlassPage({
                     GlassTopBar(
@@ -143,7 +140,7 @@ fun SendDialog(app: ShokzApp, actions: Actions, onDismiss: () -> Unit) {
                         .navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp)) {
                     if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
                     val enabled = browser.selection.isNotEmpty() && !sending && (step == 0 || app.folder() != null)
-                    GlassBox(Modifier.fillMaxWidth(), tint = if (enabled) Color(0x7319B8B8) else GLASS) {
+                    GlassBox(Modifier.fillMaxWidth(), tint = if (enabled) ACCENT_GLASS else GLASS) {
                         TextButton(
                             onClick = {
                                 if (step == 0) {

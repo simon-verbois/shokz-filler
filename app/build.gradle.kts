@@ -166,8 +166,6 @@ tasks.configureEach {
 dependencies {
     implementation(files(sherpa))
     implementation(libs.compose.icons)
-    implementation(libs.haze)
-    implementation(libs.haze.glass)
     implementation(libs.commons.compress)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)

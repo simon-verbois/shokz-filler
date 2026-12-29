@@ -10,6 +10,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -41,10 +44,16 @@ data class PlayerState(
     val error: String = "",
 )
 
+data class RowPlayback(val id: String, val loading: Float?, val playing: Boolean)
+
 /** One track at a time, so that the user can listen before sending or keeping it. */
 class Player(private val context: Context, private val scope: CoroutineScope) {
     private val mutable = MutableStateFlow(PlayerState())
     val state = mutable.asStateFlow()
+    // Rows only need changes to the active button, never the player's elapsed time.
+    val rowPlayback = state.map { current ->
+        current.id?.takeIf { current.error.isEmpty() }?.let { RowPlayback(it, current.loading, current.playing) }
+    }.stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
     private var media: MediaPlayer? = null
     private var job: Job? = null
 

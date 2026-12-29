@@ -2,7 +2,6 @@ package ovh.verbois.shokzfiller.ui
 
 import kotlin.math.roundToInt
 import kotlin.math.floor
-import dev.chrisbanes.haze.glass.GlassTransformTarget
 import androidx.compose.ui.util.lerp
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.layout.onPlaced
@@ -13,12 +12,13 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.State
 import androidx.compose.material3.AlertDialog
-import androidx.compose.foundation.interaction.PressInteraction
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -26,10 +26,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.graphics.shadow.Shadow
-import androidx.compose.ui.draw.dropShadow
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.background
@@ -56,7 +53,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -77,18 +73,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.chrisbanes.haze.HazeInput
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.glass.GlassStyle
-import dev.chrisbanes.haze.glass.OpticalSizeValue
-import dev.chrisbanes.haze.glass.hazeGlass
-import dev.chrisbanes.haze.hazeSource
 import ovh.verbois.shokzfiller.R
-
-/** What the glass surfaces see behind them. Only page content registers itself in it. */
-val LocalHaze = compositionLocalOf { HazeState() }
 
 /** Height covered by the floating bars at the bottom of the window. */
 val LocalBottomBars = compositionLocalOf { 0.dp }
@@ -98,76 +84,47 @@ val LocalListPadding = compositionLocalOf { PaddingValues() }
 
 val capsule = RoundedCornerShape(percent = 50)
 
-/** The veil of an ordinary surface: light and thin, so that what is behind stays visible. */
-val GLASS = Color(0x14B4C8F0)
+val GLASS = Color(0xE01A2334)
+val DENSE_GLASS = Color(0xFA182136)
+val ACCENT_GLASS = Color(0xF017626A)
 
-/** Menus and dialogs carry long text over a busy page: a denser veil. */
-val DENSE_GLASS = Color(0xB3182136)
-
-/**
- * A floating piece of glass, refracting what is behind it. Older phones get a simpler material,
- * down to a plain veil. It must never sit inside a [hazeSource].
- */
+/** Paint the material once per size, independently of the content scrolling underneath it. */
 @Composable
 fun Modifier.glass(shape: RoundedCornerShape = capsule, tint: Color = GLASS): Modifier {
-    val touches = remember { MutableInteractionSource() }
-    return reportPresses(touches)
-        .dropShadow(shape, Shadow(radius = 18.dp, color = Color.Black.copy(alpha = 0.35f), offset = DpOffset(0.dp, 6.dp)))
-        .hazeGlass(
-            input = HazeInput.Sources(LocalHaze.current),
-            interactionSource = touches,
-            // The glass swells under the finger with what it carries.
-            interactionTransformTarget = GlassTransformTarget.MaterialAndContent,
-            style =
-                // The clear style looks the same whether the phone is in light or dark mode.
-                GlassStyle.clear.then {
-                    shape(shape)
-                    tint(tint)
-                    optics {
-                        copy(
-                            // Just enough for labels to win over the text passing underneath; menus and
-                            // dialogs hold long text and blur it away.
-                            blurRadius = OpticalSizeValue.Fixed(if (tint == DENSE_GLASS) 24.dp else 6.dp),
-                            refractionStrength = 1f,
-                            refractionHeightFraction = 0.4f,
-                            refractionDisplacement = 24.dp,
-                        )
-                    }
-                    specularIntensity(0.9f)
-                    ambientResponse(0.2f)
-                    chromaMultiplier(1.8f)
-                    // Clear lifts dark content to grey; over a dark app the glass must stay as dark as what it covers.
-                    whitePoint(0.03f)
-                    contrast(0f)
-                    chromaticAberrationStrength(0.1f)
-                    edgeOutline(Color.White.copy(alpha = 0.22f), 0.8.dp)
-                    rimHighlight(1f, 1.5.dp, 0.3f)
-                    // Without refraction nor blur, only an opaque veil keeps the labels readable.
-                    fallbackColor(Color(0xE61B2338))
-                    interactionLightRadiusFraction(0.9f)
-                    pressed {
-                        animate(spring(stiffness = 700f), spring(dampingRatio = 0.45f, stiffness = 300f)) {
-                            scale(1.04f)
-                            lightingIntensity(0.8f)
-                            refractionMultiplier(1.5f)
-                        }
-                    }
-                },
-        )
-        .clip(shape)
-}
-
-/** Tells the glass where it is touched, without taking the gesture from what it carries. */
-private fun Modifier.reportPresses(source: MutableInteractionSource): Modifier =
-    pointerInput(source) {
+    val pressed = remember { mutableStateOf(false) }
+    val glow = animateFloatAsState(if (pressed.value) 0.13f else 0f, label = "glass press")
+    return pointerInput(Unit) {
         awaitEachGesture {
-            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-            val press = PressInteraction.Press(down.position)
-            source.tryEmit(press)
-            waitForUpOrCancellation(PointerEventPass.Initial)
-            source.tryEmit(PressInteraction.Release(press))
+            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            pressed.value = true
+            try {
+                waitForUpOrCancellation(PointerEventPass.Final)
+            } finally {
+                pressed.value = false
+            }
         }
-    }
+    }.drawWithCache {
+        val outline = shape.createOutline(size, layoutDirection, this)
+        val fill = Brush.verticalGradient(
+            0f to Color.White.copy(alpha = 0.08f).compositeOver(tint),
+            0.42f to tint,
+            1f to Color.Black.copy(alpha = 0.16f).compositeOver(tint),
+        )
+        val rim = Brush.verticalGradient(
+            0f to Color.White.copy(alpha = 0.65f),
+            0.38f to Color.White.copy(alpha = 0.18f),
+            0.72f to Color.White.copy(alpha = 0.16f),
+            1f to Color.White.copy(alpha = 0.38f),
+        )
+        val stroke = Stroke(1.dp.toPx())
+        onDrawBehind {
+            drawOutline(outline, fill)
+            val light = glow.value
+            if (light > 0f) drawOutline(outline, Color.White.copy(alpha = light))
+            drawOutline(outline, rim, style = stroke)
+        }
+    }.clip(shape)
+}
 
 /** A glass surface with the right text colour. */
 @Composable
@@ -197,7 +154,7 @@ fun GlassPage(
             // A page may be the root of its own window, with nothing above to set the text colour.
             LocalContentColor provides MaterialTheme.colorScheme.onBackground,
         ) {
-            Box(Modifier.fillMaxSize().hazeSource(LocalHaze.current).background(MaterialTheme.colorScheme.background)) {
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                 content()
             }
         }
@@ -268,11 +225,15 @@ fun LensRow(
     var finger by remember { mutableStateOf<Float?>(null) }
     val select by rememberUpdatedState(onDrag)
     fun under(x: Float): Float {
-        val centres = (0 until count).mapNotNull { i -> bounds[i]?.let { (it.first + it.second) / 2 } }
-        if (centres.size < count) return position()
-        if (x <= centres.first()) return 0f
+        if (bounds.size < count) return position()
+        val first = bounds.getValue(0)
+        var previous = (first.first + first.second) / 2
+        if (x <= previous) return 0f
         for (i in 1 until count) {
-            if (x <= centres[i]) return i - 1 + (x - centres[i - 1]) / (centres[i] - centres[i - 1])
+            val edge = bounds.getValue(i)
+            val center = (edge.first + edge.second) / 2
+            if (x <= center) return i - 1 + (x - previous) / (center - previous)
+            previous = center
         }
         return count - 1f
     }
@@ -310,7 +271,12 @@ fun LensRow(
         horizontalArrangement = arrangement,
     ) {
         repeat(count) { i ->
-            item(i, Modifier.onPlaced { bounds[i] = it.positionInParent().x to it.positionInParent().x + it.size.width })
+            item(i, Modifier.onPlaced {
+                val left = it.positionInParent().x
+                val right = left + it.size.width
+                val previous = bounds[i]
+                if (previous?.first != left || previous.second != right) bounds[i] = left to right
+            })
         }
     }
 }
@@ -330,12 +296,12 @@ fun GlassTabs(
     onSelect: (Int) -> Unit,
 ) =
     GlassBox(modifier.fillMaxWidth()) {
-        val slide by lensPosition(selected)
+        val slide = lensPosition(selected)
         BoxWithConstraints(Modifier.padding(4.dp)) {
             val width = maxWidth
             LensRow(
                 titles.size,
-                position ?: { slide },
+                position ?: { slide.value },
                 Modifier.horizontalScroll(rememberScrollState()).widthIn(min = width),
                 Arrangement.SpaceBetween,
             ) { i, placed ->
@@ -353,7 +319,7 @@ fun GlassTabs(
         }
     }
 
-/** A dialog made of glass, refracting the page it was opened from. */
+/** A glass panel with a denser tint for long text. */
 @Composable
 fun GlassAlertDialog(
     onDismissRequest: () -> Unit,
