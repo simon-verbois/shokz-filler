@@ -21,6 +21,7 @@ import ovh.verbois.shokzfiller.core.Naming
 import ovh.verbois.shokzfiller.core.Order
 import ovh.verbois.shokzfiller.core.Track
 import ovh.verbois.shokzfiller.data.ChartCache
+import ovh.verbois.shokzfiller.data.CoverStore
 import ovh.verbois.shokzfiller.data.PlaylistCache
 import ovh.verbois.shokzfiller.data.Settings
 import ovh.verbois.shokzfiller.data.SongCache
@@ -73,6 +74,7 @@ class ShokzApp : Application() {
     }
     val charts by lazy { ChartCache(File(cacheDir, "charts.json")) }
     val playlists by lazy { PlaylistCache(File(filesDir, "playlists.json")) }
+    val covers by lazy { CoverStore(File(cacheDir, "covers")) }
     val voices by lazy { VoiceStore(File(noBackupFilesDir, "voices")) }
     val speech by lazy { PiperSpeech(voices, engine.ffmpeg(), File(cacheDir, "speech")) }
     val player by lazy { Player(this, scope) }
@@ -133,6 +135,8 @@ class ShokzApp : Application() {
         settings.saveBookConnection(connection)
         account.value = connection?.let(::bookClient)
         books.reset()
+        // Covers of another account must not stay on the phone.
+        covers.clear()
     }
 
     private fun bookClient(connection: Connection) = Audiobookshelf(connection, ::saveBookRefresh)

@@ -20,7 +20,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import ovh.verbois.shokzfiller.core.Track
 
-data class Playlist(val id: String, val title: String, val count: String = "")
+data class Playlist(val id: String, val title: String, val count: String = "", val art: String = "")
 
 /** Sends one InnerTube request. Replaced by canned answers in tests. */
 fun interface Transport {
@@ -58,7 +58,7 @@ class YouTubeMusic private constructor(private val memo: SongMemo?, private val 
                     ?.optString("browseId").orEmpty()
             if (!id.startsWith("VL")) return@mapNotNull null
             fun text(index: Int) = flex(item, index).joinToString("") { it.optString("text") }
-            Playlist(id.removePrefix("VL"), text(0).ifEmpty { "Untitled playlist" }, text(1))
+            Playlist(id.removePrefix("VL"), text(0).ifEmpty { "Untitled playlist" }, text(1), artwork(item))
         }.distinctBy { it.id }
     }
 
@@ -208,8 +208,15 @@ class YouTubeMusic private constructor(private val memo: SongMemo?, private val 
                     item.optJSONObject(key)?.optJSONArray("runs")?.let { runs ->
                         (0 until runs.length()).joinToString("") { runs.getJSONObject(it).optString("text") }
                     }.orEmpty()
-                Playlist(id.removePrefix("VL"), text("title"), text("subtitle"))
+                Playlist(id.removePrefix("VL"), text("title"), text("subtitle"), artwork(item))
             }
+
+        /** The largest thumbnail of a list entry, or "". */
+        private fun artwork(item: JSONObject): String {
+            val thumbnails =
+                find(item, "musicThumbnailRenderer").firstOrNull()?.optJSONObject("thumbnail")?.optJSONArray("thumbnails")
+            return thumbnails?.optJSONObject(thumbnails.length() - 1)?.optString("url").orEmpty()
+        }
 
         private fun runs(item: JSONObject, columns: String, column: String, index: Int): List<JSONObject> {
             val runs =

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- New glass look: the title, actions, tabs, player, send button and navigation float above the lists, which scroll underneath. Refraction needs a recent Android; older phones show a simpler veil.
+- Cover art is shown for songs, YouTube Music playlists, audiobooks and in the player.
+- New application icon.
+- The glass moves: the lens slides between tabs and pages (drag it along the navigation), surfaces swell under your finger, and the navigation folds into a bubble while you scroll down.
+- Menus, dialogs, the send window and the guided tour are made of glass too.
+
 ## 2026.53.2 - 2026-12-29
 
 - Transfers stay in the history after the app closes. The Transfers menu can clear finished entries.

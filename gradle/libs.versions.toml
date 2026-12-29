@@ -9,12 +9,15 @@ coroutines = "1.11.0"
 youtubedl = "0.18.1"
 junit = "4.13.2"
 json = "20250517"
+haze = "2.2.0"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
+haze = { module = "dev.chrisbanes.haze:haze", version.ref = "haze" }
+haze-glass = { module = "dev.chrisbanes.haze:haze-glass", version.ref = "haze" }
 compose-ui = { module = "androidx.compose.ui:ui" }
 compose-icons = { module = "androidx.compose.material:material-icons-core" }
 commons-compress = { module = "org.apache.commons:commons-compress", version = "1.28.0" }

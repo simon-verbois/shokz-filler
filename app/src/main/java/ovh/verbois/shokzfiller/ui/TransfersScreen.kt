@@ -1,5 +1,8 @@
 package ovh.verbois.shokzfiller.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,7 +20,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -51,12 +53,14 @@ fun TransfersScreen(app: ShokzApp, actions: Actions) {
     val items by app.queue.items.collectAsState()
     val selected = remember { mutableStateListOf<String>() }
     selected.retainAll(items.map { it.id }.toSet())
-    Column(Modifier.fillMaxSize()) {
+    GlassPage({
         if (selected.isNotEmpty()) {
-            TopAppBar(
-                navigationIcon = { IconButton({ selected.clear() }) { Icon(Icons.Default.Close, stringResource(R.string.cancel_selection)) } },
-                title = { Text(stringResource(R.string.selected_count, selected.size)) },
-                actions = {
+            GlassTopBar(
+                title = { Text(stringResource(R.string.selected_count, selected.size), maxLines = 1) },
+                navigation = { IconButton({ selected.clear() }) { Icon(Icons.Default.Close, stringResource(R.string.cancel_selection)) } },
+            )
+            GlassBox(Modifier.align(Alignment.End)) {
+                Row(Modifier.padding(horizontal = 4.dp)) {
                     TextButton({
                         app.queue.retry(selected.toList())
                         selected.clear()
@@ -65,31 +69,33 @@ fun TransfersScreen(app: ShokzApp, actions: Actions) {
                         app.queue.cancel(selected.toList())
                         selected.clear()
                     }, enabled = items.any { it.id in selected && it.stage.active }) { Text(stringResource(R.string.cancel)) }
-                },
-            )
+                }
+            }
         } else {
             val done = items.count { !it.stage.active }
-            TopAppBar(
-                navigationIcon = { Logo() },
+            GlassTopBar(
                 title = { Title(stringResource(R.string.transfers), if (items.isEmpty()) "" else stringResource(R.string.transfers_finished_count, done, items.size)) },
-                actions = {
-                    OverflowMenu(
-                        listOf(
-                            MenuItem(stringResource(R.string.retry_all_failed), items.any { it.retryable }) {
-                                app.queue.retry(items.map { it.id })
-                            },
-                            MenuItem(stringResource(R.string.cancel_all), items.any { it.stage.active }) { app.queue.cancel(items.map { it.id }) },
-                            MenuItem(stringResource(R.string.clear_finished), done > 0, onClick = app.queue::clearFinished),
-                        ))
-                    IconButton(actions.settings) { Icon(Icons.Default.Settings, stringResource(R.string.settings)) }
-                },
-            )
+                navigation = { Logo() },
+            ) {
+                OverflowMenu(
+                    listOf(
+                        MenuItem(stringResource(R.string.retry_all_failed), items.any { it.retryable }) {
+                            app.queue.retry(items.map { it.id })
+                        },
+                        MenuItem(stringResource(R.string.cancel_all), items.any { it.stage.active }) { app.queue.cancel(items.map { it.id }) },
+                        MenuItem(stringResource(R.string.clear_finished), done > 0, onClick = app.queue::clearFinished),
+                    ))
+                IconButton(actions.settings) { Icon(Icons.Default.Settings, stringResource(R.string.settings)) }
+            }
         }
+    }) {
         if (items.isEmpty()) {
-            Hint(stringResource(R.string.songs_and_books_you_send_appear_here))
-            return@Column
+            Box(Modifier.fillMaxSize().padding(LocalListPadding.current)) {
+                Hint(stringResource(R.string.songs_and_books_you_send_appear_here))
+            }
+            return@GlassPage
         }
-        LazyColumn(Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = LocalListPadding.current) {
             items(items, key = { it.id }) { item ->
                 fun mark() {
                     if (!selected.remove(item.id)) selected.add(item.id)
@@ -103,7 +109,7 @@ fun TransfersScreen(app: ShokzApp, actions: Actions) {
 @Composable
 private fun TransferLine(app: ShokzApp, item: Item, marked: Boolean, mark: () -> Unit) {
     Column(
-        Modifier.background(if (marked) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface)) {
+        if (marked) Modifier.background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)) else Modifier) {
         val where = item.folder?.let { " · $it" }.orEmpty()
         Line(item.title, item.subtitle + where, onClick = mark) {
             if (item.stage.active) {

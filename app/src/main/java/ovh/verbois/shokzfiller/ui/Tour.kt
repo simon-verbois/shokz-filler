@@ -11,9 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -111,13 +110,14 @@ fun TourOverlay(index: Int, onIndex: (Int) -> Unit, onClose: () -> Unit) {
             }
         }
         val below = target == null || target.center.y < height / 2
-        Card(
+        GlassBox(
             Modifier.align(if (below) Alignment.BottomCenter else Alignment.TopCenter)
                 .safeDrawingPadding()
                 .padding(16.dp)
                 .padding(bottom = if (below) 80.dp else 0.dp)
                 .widthIn(max = 560.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
+            RoundedCornerShape(32.dp),
+            DENSE_GLASS,
         ) {
             Column(Modifier.padding(16.dp)) {
                 Text(stringResource(R.string.quick_start, index + 1, tourSteps.size), color = accent,

@@ -1,13 +1,17 @@
 package ovh.verbois.shokzfiller.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.ui.graphics.Color
+import ovh.verbois.shokzfiller.data.Cover
+import ovh.verbois.shokzfiller.data.songCover
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -24,12 +28,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryScrollableTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -70,64 +69,67 @@ fun MusicScreen(app: ShokzApp, actions: Actions) {
                 if (!filtering) browser.filter = ""
             }
 
-    Column(Modifier.fillMaxSize()) {
-        when {
-            detail != null ->
-                TopAppBar(
-                    navigationIcon = { IconButton({ browser.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
-                    title = { Title(detail.title, if (detail.playlist != null) stringResource(R.string.playlist) else stringResource(R.string.artist)) },
-                    actions = {
+    val filterField: @Composable () -> Unit = {
+        if (filtering) {
+            GlassBox(Modifier.fillMaxWidth(), RoundedCornerShape(28.dp)) {
+                TextField(
+                    browser.filter,
+                    { browser.filter = it },
+                    Modifier.fillMaxWidth(),
+                    placeholder = { Text(stringResource(R.string.filter_by_title_artist_or_album), maxLines = 1) },
+                    singleLine = true,
+                    colors =
+                        TextFieldDefaults.colors(
+                            focusedContainerColor = Color.Transparent,
+                            unfocusedContainerColor = Color.Transparent,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent,
+                        ),
+                    trailingIcon = {
                         IconButton({
-                            detail.listing.items?.let {
-                                browser.add(it)
-                                if (detail.playlist != null) browser.suggested = detail.title
-                            }
-                        }) { Icon(Icons.Default.Add, stringResource(R.string.add_all_to_the_send_list)) }
-                        OverflowMenu(menu + MenuItem(stringResource(R.string.refresh)) { browser.refresh(detail) })
+                            browser.filter = ""
+                            filtering = false
+                        }) { Icon(Icons.Default.Close, stringResource(R.string.close_filter)) }
                     },
                 )
-            browser.searching ->
+            }
+        }
+    }
+    when {
+        detail != null ->
+            GlassPage({
+                GlassTopBar(
+                    title = { Title(detail.title, if (detail.playlist != null) stringResource(R.string.playlist) else stringResource(R.string.artist)) },
+                    navigation = { IconButton({ browser.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
+                ) {
+                    IconButton({
+                        detail.listing.items?.let {
+                            browser.add(it)
+                            if (detail.playlist != null) browser.suggested = detail.title
+                        }
+                    }) { Icon(Icons.Default.Add, stringResource(R.string.add_all_to_the_send_list)) }
+                    OverflowMenu(menu + MenuItem(stringResource(R.string.refresh)) { browser.refresh(detail) })
+                }
+                filterField()
+            }) {
+                Tracks(app, detail.listing, stringResource(R.string.no_song_here)) { browser.refresh(detail) }
+            }
+        browser.searching -> {
+            val titles = listOf(stringResource(R.string.songs), stringResource(R.string.playlists))
+            val pager = rememberPagerState { titles.size }
+            GlassPage({
                 SearchBar(browser.query, stringResource(R.string.songs_artists_or_playlists), { browser.query = it }, browser::search) {
                     browser.closeSearch()
                 }
-            else ->
-                TopAppBar(
-                    navigationIcon = { Logo() },
-                    title = { Text(stringResource(R.string.yt_music)) },
-                    actions = {
-                        IconButton({ browser.searching = true }, Modifier.tourTarget("search")) {
-                            Icon(Icons.Default.Search, stringResource(R.string.search))
-                        }
-                        OverflowMenu(menu)
-                        IconButton(actions.settings, Modifier.tourTarget("settings")) {
-                            Icon(Icons.Default.Settings, stringResource(R.string.settings))
-                        }
-                    },
-                )
-        }
-        if (filtering) {
-            OutlinedTextField(
-                browser.filter,
-                { browser.filter = it },
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                label = { Text(stringResource(R.string.filter_by_title_artist_or_album)) },
-                singleLine = true,
-                trailingIcon = {
-                    IconButton({
-                        browser.filter = ""
-                        filtering = false
-                    }) { Icon(Icons.Default.Close, stringResource(R.string.close_filter)) }
-                },
-            )
-        }
-        when {
-            detail != null ->
-                Tracks(app, detail.listing, stringResource(R.string.no_song_here)) { browser.refresh(detail) }
-            browser.searching ->
-                Pages(listOf(stringResource(R.string.songs), stringResource(R.string.playlists))) { page ->
+                filterField()
+                PagerTabs(pager, titles)
+            }) {
+                HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
                     if (page == 0) {
                         if (browser.songs.items == null && !browser.songs.loading && browser.songs.error.isEmpty()) {
-                            Hint(stringResource(R.string.type_a_title_or_an_artist_then))
+                            Box(Modifier.fillMaxSize().padding(LocalListPadding.current)) {
+                                Hint(stringResource(R.string.type_a_title_or_an_artist_then))
+                            }
                         } else {
                             Tracks(app, browser.songs, stringResource(R.string.no_results_found_try_a_different_song), browser::search)
                         }
@@ -135,19 +137,33 @@ fun MusicScreen(app: ShokzApp, actions: Actions) {
                         Playlists(app, browser.found, stringResource(R.string.no_playlist_found), browser::search)
                     }
                 }
-            else -> {
-                val country = when (val region = browser.region) {
-                    "" -> ""
-                    Regions.GLOBAL -> stringResource(R.string.global)
-                    else -> Regions.name(region, locale)
+            }
+        }
+        else -> {
+            val country = when (val region = browser.region) {
+                "" -> ""
+                Regions.GLOBAL -> stringResource(R.string.global)
+                else -> Regions.name(region, locale)
+            }
+            val titles =
+                listOf(if (country.isEmpty()) stringResource(R.string.top_100) else stringResource(R.string.top_100_2, country), stringResource(R.string.top_100_world), stringResource(R.string.my_playlists))
+            val pager = rememberPagerState { titles.size }
+            GlassPage({
+                GlassTopBar(title = { Text(stringResource(R.string.yt_music), maxLines = 1) }, navigation = { Logo() }) {
+                    IconButton({ browser.searching = true }, Modifier.tourTarget("search")) {
+                        Icon(Icons.Default.Search, stringResource(R.string.search))
+                    }
+                    OverflowMenu(menu)
+                    IconButton(actions.settings, Modifier.tourTarget("settings")) {
+                        Icon(Icons.Default.Settings, stringResource(R.string.settings))
+                    }
                 }
-                Pages(
-                    listOf(if (country.isEmpty()) stringResource(R.string.top_100) else stringResource(R.string.top_100_2, country), stringResource(R.string.top_100_world), stringResource(R.string.my_playlists)),
-                    reselected = {
-                        if (it < 2) browser.loadTop(world = it == 1, force = true) else browser.loadLibrary()
-                    },
-                    modifier = Modifier.tourTarget("tabs"),
-                ) { page ->
+                filterField()
+                PagerTabs(pager, titles, Modifier.tourTarget("tabs")) {
+                    if (it < 2) browser.loadTop(world = it == 1, force = true) else browser.loadLibrary()
+                }
+            }) {
+                HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
                     when (page) {
                         0 -> Tracks(app, browser.local, stringResource(R.string.the_chart_is_empty)) { browser.loadTop(world = false, force = true) }
                         1 -> {
@@ -160,8 +176,10 @@ fun MusicScreen(app: ShokzApp, actions: Actions) {
                         }
                         else ->
                             if (cookies == null) {
-                                Hint(stringResource(R.string.connect_youtube_music_to_see_your_playlists), stringResource(R.string.connect_youtube_music)) {
-                                    actions.signIn()
+                                Box(Modifier.fillMaxSize().padding(LocalListPadding.current)) {
+                                    Hint(stringResource(R.string.connect_youtube_music_to_see_your_playlists), stringResource(R.string.connect_youtube_music)) {
+                                        actions.signIn()
+                                    }
                                 }
                             } else {
                                 Playlists(app, browser.library, stringResource(R.string.no_playlist_in_this_account), browser::loadLibrary)
@@ -173,43 +191,22 @@ fun MusicScreen(app: ShokzApp, actions: Actions) {
     }
 }
 
-/** Swipeable tabs; tapping the current one again refreshes it. */
+/** The tabs of a pager; tapping the current one again refreshes it. */
 @Composable
-fun Pages(
-    titles: List<String>,
-    modifier: Modifier = Modifier,
-    reselected: (Int) -> Unit = {},
-    content: @Composable (Int) -> Unit,
-) {
-    val pager = rememberPagerState { titles.size }
+private fun PagerTabs(pager: PagerState, titles: List<String>, modifier: Modifier = Modifier, reselected: (Int) -> Unit = {}) {
     val scope = rememberCoroutineScope()
-    PrimaryScrollableTabRow(
-        pager.currentPage.coerceAtMost(titles.lastIndex), modifier.fillMaxWidth(), edgePadding = 8.dp) {
-        titles.forEachIndexed { i, title ->
-            Tab(
-                selected = pager.currentPage == i,
-                onClick = {
-                    if (pager.currentPage == i) reselected(i) else scope.launch { pager.animateScrollToPage(i) }
-                },
-                text = { Text(title, maxLines = 1) },
-                unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+    GlassTabs(titles, pager.currentPage, modifier, position = { pager.currentPage + pager.currentPageOffsetFraction }) {
+        if (pager.currentPage == it) reselected(it) else scope.launch { pager.animateScrollToPage(it) }
     }
-    HorizontalPager(pager, Modifier.fillMaxSize()) { content(it) }
 }
 
 @Composable
 private fun Tracks(app: ShokzApp, listing: Listing<Track>, empty: String, retry: () -> Unit) {
-    val browser = app.browser
-    val sort = browser.sort
-    val filter = browser.filter
+    val sort = app.browser.sort
+    val filter = app.browser.filter
     val tracks = remember(listing.items, sort, filter) { listing.items.orEmpty().sortedFor(sort, filter) }
-    Column(Modifier.fillMaxSize()) {
-        ListStatus(listing, empty, retry)
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 8.dp)) {
-            items(tracks, key = { it.videoId }) { track -> TrackLine(app, track) }
-        }
+    GlassList(listing, empty, retry) {
+        items(tracks, key = { it.videoId }) { track -> TrackLine(app, track) }
     }
 }
 
@@ -220,9 +217,8 @@ private fun TrackLine(app: ShokzApp, track: Track) {
     Line(
         track.title,
         listOf(track.artist, track.duration).filter { it.isNotEmpty() }.joinToString(" · "),
-        Modifier.background(
-            if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface),
-        leading = { PlayButton(app, browser.playable(track)) },
+        if (selected) Modifier.background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)) else Modifier,
+        leading = { CoverButton(app, songCover(track.videoId), browser.playable(track)) },
         onSubtitle = track.artists.firstOrNull()?.let { artist -> { browser.openArtist(artist) } },
     ) {
         IconButton({ browser.toggle(track) }) {
@@ -243,26 +239,24 @@ private fun Playlists(
     retry: () -> Unit,
 ) {
     val browser = app.browser
-    Column(Modifier.fillMaxSize()) {
-        ListStatus(listing, empty, retry)
-        LazyColumn(Modifier.fillMaxSize()) {
-            items(listing.items.orEmpty(), key = { it.id }) { playlist ->
-                Line(
-                    playlist.title,
-                    playlist.count,
-                    onClick = { browser.open(playlist) },
-                    leading = {
-                        IconButton({ browser.open(playlist) }) {
-                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.open))
-                        }
-                    },
-                ) {
-                    if (browser.expanding(playlist.id)) {
-                        CircularProgressIndicator(Modifier.padding(12.dp))
-                    } else {
-                        IconButton({ browser.add(playlist) }) {
-                            Icon(Icons.Default.Add, stringResource(R.string.add_the_whole_playlist), tint = MaterialTheme.colorScheme.primary)
-                        }
+    GlassList(listing, empty, retry) {
+        items(listing.items.orEmpty(), key = { it.id }) { playlist ->
+            Line(
+                playlist.title,
+                playlist.count,
+                onClick = { browser.open(playlist) },
+                leading = {
+                    val art = playlist.art.takeIf { it.startsWith("https://") }
+                    Artwork(app, art?.let { Cover("playlist:$it", it) }) {
+                        if (art == null) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.open))
+                    }
+                },
+            ) {
+                if (browser.expanding(playlist.id)) {
+                    CircularProgressIndicator(Modifier.padding(12.dp))
+                } else {
+                    IconButton({ browser.add(playlist) }) {
+                        Icon(Icons.Default.Add, stringResource(R.string.add_the_whole_playlist), tint = MaterialTheme.colorScheme.primary)
                     }
                 }
             }

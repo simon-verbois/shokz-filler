@@ -1,5 +1,11 @@
 package ovh.verbois.shokzfiller.ui
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
 import android.text.format.Formatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,17 +22,14 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -66,12 +69,15 @@ fun HeadsetScreen(app: ShokzApp, actions: Actions) {
     val available = files.device?.available == true
 
     Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize()) {
+        GlassPage({
             if (selected.isNotEmpty()) {
-                TopAppBar(
-                    navigationIcon = { IconButton({ selected.clear() }) { Icon(Icons.Default.Close, resources.getString(R.string.cancel_selection)) } },
-                    title = { Text(resources.getString(R.string.selected_count, selected.size)) },
-                    actions = {
+                GlassTopBar(
+                    title = { Text(resources.getString(R.string.selected_count, selected.size), maxLines = 1) },
+                    navigation = { IconButton({ selected.clear() }) { Icon(Icons.Default.Close, resources.getString(R.string.cancel_selection)) } },
+                )
+                // Below the title: translated labels do not fit beside it.
+                GlassBox(Modifier.align(Alignment.End)) {
+                    Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (selected.size == 1) {
                             TextButton({ renaming = entries.firstOrNull { it.name == selected[0] } }) { Text(resources.getString(R.string.rename)) }
                         }
@@ -81,68 +87,89 @@ fun HeadsetScreen(app: ShokzApp, actions: Actions) {
                             selected.clear()
                             selected.addAll(entries.map { it.name })
                         }))
-                    },
-                )
+                    }
+                }
             } else {
-                TopAppBar(
-                    navigationIcon = {
+                GlassTopBar(
+                    title = { Title(files.path ?: resources.getString(R.string.headset), files.device?.title.orEmpty()) },
+                    navigation = {
                         if (files.path != null) {
                             IconButton({ files.up() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, resources.getString(R.string.back)) }
                         } else {
                             Logo()
                         }
                     },
-                    title = { Title(files.path ?: resources.getString(R.string.headset), files.device?.title.orEmpty()) },
-                    actions = {
-                        if (available && files.path == null) {
-                            Action(R.drawable.ic_new_folder, resources.getString(R.string.new_folder)) { creating = true }
-                        }
-                        OverflowMenu(
-                            listOfNotNull(
-                                MenuItem(resources.getString(R.string.choose_headset_folder), onClick = actions.chooseFolder),
-                                MenuItem(resources.getString(R.string.refresh), onClick = files::refresh),
-                                if (files.interrupted > 0) {
-                                    MenuItem(resources.getString(R.string.resume_interrupted_copies, files.interrupted), onClick = files::resume)
-                                } else {
-                                    null
-                                },
-                            ))
-                        IconButton(actions.settings) { Icon(Icons.Default.Settings, resources.getString(R.string.settings)) }
-                    },
-                )
+                ) {
+                    if (available && files.path == null) {
+                        Action(R.drawable.ic_new_folder, resources.getString(R.string.new_folder)) { creating = true }
+                    }
+                    OverflowMenu(
+                        listOfNotNull(
+                            MenuItem(resources.getString(R.string.choose_headset_folder), onClick = actions.chooseFolder),
+                            MenuItem(resources.getString(R.string.refresh), onClick = files::refresh),
+                            if (files.interrupted > 0) {
+                                MenuItem(resources.getString(R.string.resume_interrupted_copies, files.interrupted), onClick = files::resume)
+                            } else {
+                                null
+                            },
+                        ))
+                    IconButton(actions.settings) { Icon(Icons.Default.Settings, resources.getString(R.string.settings)) }
+                }
             }
+        }) {
             val device = files.device
+            val padding = LocalListPadding.current
             if (device == null || !device.available) {
-                Column(Modifier.tourTarget("device")) {
+                Column(Modifier.padding(padding).tourTarget("device")) {
                     Hint(
                         resources.getString(R.string.plug_your_shokz_into_the_phone_in),
                         resources.getString(R.string.choose_headset),
                         actions.chooseFolder,
                     )
                 }
-                return@Column
+                return@GlassPage
             }
-            Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp).tourTarget("device")) {
-                Column(Modifier.padding(12.dp)) {
-                    Text(device.title, style = MaterialTheme.typography.titleSmall)
-                    if (device.free != null && device.total != null && device.total > 0) {
-                        LinearProgressIndicator(
-                            { 1f - device.free.toFloat() / device.total }, Modifier.fillMaxWidth().padding(vertical = 8.dp))
-                        Text(
-                            resources.getString(R.string.free_space, Formatter.formatShortFileSize(context, device.free),
-                                Formatter.formatShortFileSize(context, device.total)),
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                    if (!device.removable) {
-                        Text(resources.getString(R.string.this_folder_is_not_on_removable_storage), color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodySmall)
+            // Room below the last file for the floating button.
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding =
+                    PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 80.dp),
+            ) {
+                item {
+                    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp).tourTarget("device"), shape = RoundedCornerShape(24.dp)) {
+                        Column(Modifier.padding(16.dp)) {
+                            Text(device.title, style = MaterialTheme.typography.titleSmall)
+                            if (device.free != null && device.total != null && device.total > 0) {
+                                LinearProgressIndicator(
+                                    { 1f - device.free.toFloat() / device.total }, Modifier.fillMaxWidth().padding(vertical = 8.dp))
+                                Text(
+                                    resources.getString(R.string.free_space, Formatter.formatShortFileSize(context, device.free),
+                                        Formatter.formatShortFileSize(context, device.total)),
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
+                            if (!device.removable) {
+                                Text(resources.getString(R.string.this_folder_is_not_on_removable_storage), color = MaterialTheme.colorScheme.error,
+                                    style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
                     }
                 }
-            }
-            if (files.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            ListStatus(files.entries, resources.getString(R.string.no_mp3_here_yet), files::refresh)
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 88.dp)) {
+                if (files.busy) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                if (files.entries.loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                if (files.entries.error.isNotEmpty()) {
+                    item {
+                        Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(files.entries.error, Modifier.weight(1f), color = MaterialTheme.colorScheme.error)
+                            TextButton(files::refresh) { Text(resources.getString(R.string.retry)) }
+                        }
+                    }
+                } else if (!files.entries.loading && files.entries.items?.isEmpty() == true) {
+                    item {
+                        Text(resources.getString(R.string.no_mp3_here_yet), Modifier.fillMaxWidth().padding(32.dp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                    }
+                }
                 items(entries, key = { it.name }) { entry ->
                     val marked = entry.name in selected
                     fun mark() {
@@ -151,8 +178,7 @@ fun HeadsetScreen(app: ShokzApp, actions: Actions) {
                     Line(
                         if (entry.isFolder) entry.name else entry.name.removeSuffix(".mp3"),
                         if (entry.isFolder) resources.getString(R.string.folder) else Formatter.formatShortFileSize(context, entry.size),
-                        Modifier.background(
-                            if (marked) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface),
+                        if (marked) Modifier.background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)) else Modifier,
                         onClick = { if (selected.isEmpty() && entry.isFolder) files.open(entry.name) else mark() },
                         leading = {
                             if (entry.isFolder) {
@@ -168,12 +194,15 @@ fun HeadsetScreen(app: ShokzApp, actions: Actions) {
             }
         }
         if (available && selected.isEmpty()) {
-            ExtendedFloatingActionButton(
-                onClick = { actions.importFiles(files.path) },
-                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).tourTarget("addmp3"),
-                icon = { Icon(Icons.Default.Add, null) },
-                text = { Text(resources.getString(R.string.add_mp3)) },
-            )
+            GlassBox(
+                Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = LocalBottomBars.current + 12.dp).tourTarget("addmp3"),
+                tint = Color(0x7319B8B8),
+            ) {
+                TextButton({ actions.importFiles(files.path) }, Modifier.height(56.dp)) {
+                    Icon(Icons.Default.Add, null, tint = Color.White)
+                    Text(resources.getString(R.string.add_mp3), Modifier.padding(horizontal = 8.dp), color = Color.White)
+                }
+            }
         }
     }
 
@@ -206,7 +235,7 @@ fun HeadsetScreen(app: ShokzApp, actions: Actions) {
     if (moving) {
         var folders by remember { mutableStateOf<List<String>>(emptyList()) }
         LaunchedEffect(Unit) { folders = runCatching { app.deviceFolders() }.getOrDefault(emptyList()) }
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { moving = false },
             title = { Text(resources.getString(R.string.move_to)) },
             text = {

@@ -1,6 +1,8 @@
 package ovh.verbois.shokzfiller.ui
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -17,21 +20,18 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -63,7 +63,7 @@ import ovh.verbois.shokzfiller.player.Playable
 @Composable
 fun Logo() =
     androidx.compose.foundation.Image(
-        painterResource(R.drawable.logo), stringResource(R.string.shokz_filler), Modifier.padding(start = 12.dp, end = 4.dp).size(32.dp))
+        painterResource(R.drawable.logo), stringResource(R.string.shokz_filler), Modifier.padding(start = 4.dp).size(40.dp))
 
 @Composable
 fun Glyph(@DrawableRes id: Int, description: String?, modifier: Modifier = Modifier) =
@@ -80,7 +80,15 @@ fun OverflowMenu(items: List<MenuItem>, description: String = stringResource(R.s
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton({ open = true }) { Icon(Icons.Default.MoreVert, description) }
-        DropdownMenu(open, { open = false }) {
+        DropdownMenu(
+            open,
+            { open = false },
+            Modifier.glass(RoundedCornerShape(22.dp), DENSE_GLASS),
+            shape = RoundedCornerShape(22.dp),
+            containerColor = Color.Transparent,
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp,
+        ) {
             items.forEach { item ->
                 DropdownMenuItem(
                     text = { Text((if (item.checked) "✓ " else "") + item.label) },
@@ -100,13 +108,13 @@ fun SearchBar(query: String, hint: String, onChange: (String) -> Unit, onSearch:
     val focus = remember { FocusRequester() }
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     LaunchedEffect(Unit) { if (query.isEmpty()) focus.requestFocus() }
-    TopAppBar(
-        navigationIcon = { IconButton(onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.close_search)) } },
-        title = {
+    GlassBox(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.close_search)) }
             TextField(
                 query,
                 onChange,
-                Modifier.fillMaxWidth().focusRequester(focus),
+                Modifier.weight(1f).focusRequester(focus),
                 placeholder = { Text(hint, maxLines = 1) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -123,11 +131,9 @@ fun SearchBar(query: String, hint: String, onChange: (String) -> Unit, onSearch:
                         unfocusedIndicatorColor = Color.Transparent,
                     ),
             )
-        },
-        actions = {
             if (query.isNotEmpty()) IconButton({ onChange("") }) { Icon(Icons.Default.Close, stringResource(R.string.clear)) }
-        },
-    )
+        }
+    }
 }
 
 /** Play, pause or the download fill of one row. */
@@ -150,21 +156,6 @@ fun PlayButton(app: ShokzApp, item: Playable) {
             playing -> Glyph(R.drawable.ic_pause, stringResource(R.string.pause))
             else -> Icon(Icons.Default.PlayArrow, stringResource(R.string.listen))
         }
-    }
-}
-
-/** Loading bar, error with retry, or the message of an empty list. */
-@Composable
-fun <T> ListStatus(listing: Listing<T>, empty: String, retry: () -> Unit) {
-    Column {
-        if (listing.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-        if (listing.error.isNotEmpty()) {
-            Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(listing.error, Modifier.weight(1f), color = MaterialTheme.colorScheme.error)
-                TextButton(retry) { Text(stringResource(R.string.retry)) }
-            }
-        }
-        if (!listing.loading && listing.error.isEmpty() && listing.items?.isEmpty() == true) Hint(empty)
     }
 }
 
@@ -198,7 +189,7 @@ fun NameDialog(title: String, initial: String, confirm: String, onDismiss: () ->
         }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
-    AlertDialog(
+    GlassAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = { OutlinedTextField(name, { name = it }, Modifier.focusRequester(focus), singleLine = true) },
@@ -209,7 +200,7 @@ fun NameDialog(title: String, initial: String, confirm: String, onDismiss: () ->
 
 @Composable
 fun ConfirmDialog(title: String, text: String, confirm: String, onDismiss: () -> Unit, onConfirm: () -> Unit) =
-    AlertDialog(
+    GlassAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = { Text(text) },
@@ -231,12 +222,12 @@ fun Line(
     Row(
         modifier.fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(start = if (leading == null) 16.dp else 4.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+            .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         leading?.invoke()
-        Column(Modifier.weight(1f).padding(horizontal = if (leading == null) 0.dp else 8.dp)) {
-            Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Column(Modifier.weight(1f).padding(horizontal = if (leading == null) 0.dp else 14.dp)) {
+            Text(title, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (subtitle.isNotEmpty()) {
                 Text(
                     subtitle,
@@ -251,3 +242,16 @@ fun Line(
         trailing()
     }
 }
+
+/** The cover of a row, with the play button laid over it. */
+@Composable
+fun CoverButton(app: ShokzApp, cover: ovh.verbois.shokzfiller.data.Cover?, item: Playable) =
+    Artwork(app, cover) {
+        androidx.compose.foundation.layout.Box(
+            Modifier.size(30.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                .background(Color.Black.copy(alpha = 0.35f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            PlayButton(app, item)
+        }
+    }

@@ -1,5 +1,11 @@
 package ovh.verbois.shokzfiller.ui
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,7 +22,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -29,12 +34,10 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -111,29 +114,11 @@ fun SettingsScreen(app: ShokzApp, actions: Actions, onClose: () -> Unit) {
         }
     }
     androidx.activity.compose.BackHandler { back() }
-    Scaffold(
-        bottomBar = { PlayerBar(app) },
-        topBar = {
-            TopAppBar(
-                navigationIcon = {
-                    IconButton(back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
-                },
-                title = {
-                    Text(stringResource(if (twoPane) R.string.settings else part?.title ?: R.string.settings), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                },
-                actions = {
-                    if (changed) {
-                        TextButton({ draft = saved }) { Text(stringResource(R.string.discard)) }
-                        TextButton({ save() }) { Text(stringResource(R.string.save)) }
-                    }
-                },
-            )
-        },
-    ) { padding ->
+    val content: @Composable () -> Unit = {
         val sub: @Composable (Part) -> Unit = { open ->
             // A scroll position of its own for each sub-page.
             val scroll = key(open) { rememberScrollState() }
-            Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
+            Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(LocalListPadding.current)) {
                 Column(Modifier.readable(FORM_WIDTH).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     when (open) {
                         Part.YouTube -> YouTubeSection(app, actions, draft) { draft = it }
@@ -166,14 +151,16 @@ fun SettingsScreen(app: ShokzApp, actions: Actions, onClose: () -> Unit) {
             }
         }
         val listScroll = rememberScrollState()
-        Column(Modifier.padding(padding).fillMaxSize()) {
-            if (error.isNotEmpty()) Text(error, Modifier.padding(16.dp), color = MaterialTheme.colorScheme.error)
+        Column(Modifier.fillMaxSize()) {
+            if (error.isNotEmpty()) {
+                Text(error, Modifier.padding(LocalListPadding.current).padding(16.dp), color = MaterialTheme.colorScheme.error)
+            }
             val open = part
             when {
                 twoPane -> {
                     val shown = open ?: Part.YouTube
                     Row(Modifier.fillMaxSize()) {
-                        Column(Modifier.width(340.dp).fillMaxHeight().verticalScroll(listScroll)) {
+                        Column(Modifier.width(340.dp).fillMaxHeight().verticalScroll(listScroll).padding(LocalListPadding.current)) {
                             Index(app, draft, shown) { part = it }
                         }
                         VerticalDivider()
@@ -181,15 +168,45 @@ fun SettingsScreen(app: ShokzApp, actions: Actions, onClose: () -> Unit) {
                     }
                 }
                 open == null ->
-                    Column(Modifier.fillMaxSize().verticalScroll(listScroll)) {
+                    Column(Modifier.fillMaxSize().verticalScroll(listScroll).padding(LocalListPadding.current)) {
                         Column(Modifier.readable(FORM_WIDTH)) { Index(app, draft, null) { part = it } }
                     }
                 else -> sub(open)
             }
         }
     }
+    var bars by remember { mutableStateOf(0) }
+    val density = LocalDensity.current
+    Box(Modifier.fillMaxSize()) {
+        CompositionLocalProvider(LocalBottomBars provides with(density) { bars.toDp() }) {
+            GlassPage({
+                GlassTopBar(
+                    title = {
+                        Text(stringResource(if (twoPane) R.string.settings else part?.title ?: R.string.settings), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    },
+                    navigation = {
+                        IconButton(back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
+                    },
+                    actions =
+                        if (changed) {
+                            {
+                                TextButton({ draft = saved }) { Text(stringResource(R.string.discard)) }
+                                TextButton({ save() }) { Text(stringResource(R.string.save)) }
+                            }
+                        } else {
+                            null
+                        },
+                )
+            }, content = content)
+        }
+        Column(
+            Modifier.align(Alignment.BottomCenter).onSizeChanged { bars = it.height }
+                .navigationBarsPadding().imePadding().padding(horizontal = 12.dp, vertical = 6.dp)) {
+            PlayerBar(app)
+        }
+    }
     if (leaving) {
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { leaving = false },
             title = { Text(stringResource(R.string.save_your_changes)) },
             confirmButton = {
@@ -266,7 +283,15 @@ private fun <T> Choice(label: String, current: T, options: List<T>, name: (T) ->
     Caption(label)
     Box {
         OutlinedButton({ open = true }, Modifier.fillMaxWidth()) { Text(name(current)) }
-        DropdownMenu(open, { open = false }) {
+        DropdownMenu(
+            open,
+            { open = false },
+            Modifier.glass(RoundedCornerShape(22.dp), DENSE_GLASS),
+            shape = RoundedCornerShape(22.dp),
+            containerColor = androidx.compose.ui.graphics.Color.Transparent,
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp,
+        ) {
             options.forEach { option ->
                 DropdownMenuItem({ Text(name(option)) }, {
                     open = false
@@ -517,7 +542,7 @@ private fun About() {
     Button({ browser.openUri(SUPPORT_URL) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.buy_me_a_coffee)) }
     Caption(stringResource(R.string.shokz_filler_is_free_software_gpl_3))
     changelog?.let { text ->
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { changelog = null },
             title = { Text(stringResource(R.string.what_new)) },
             text = {

@@ -95,6 +95,11 @@ class Audiobookshelf(
     fun stream(source: AudioSource): Pair<String, Map<String, String>> =
         url(source.path) to mapOf("Authorization" to "Bearer ${session.token}")
 
+    /** Address and headers of a book's cover. */
+    fun cover(id: String): Pair<String, Map<String, String>> =
+        "$server/api/items/${encode(id)}/cover?width=240&format=jpeg" to
+            mapOf("Authorization" to "Bearer ${session.token}")
+
     override suspend fun book(id: String): Audiobook =
         Audiobooks.parse(json("/api/items/${encode(id)}?expanded=1"))
 

@@ -1,8 +1,17 @@
 package ovh.verbois.shokzfiller.ui
 
+import dev.chrisbanes.haze.rememberHazeState
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.Alignment
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,16 +23,12 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -73,57 +78,32 @@ fun SendDialog(app: ShokzApp, actions: Actions, onDismiss: () -> Unit) {
         }
     }
     Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Surface(Modifier.fillMaxSize()) {
-            Scaffold(
-                Modifier.fillMaxHeight().readable(FORM_WIDTH),
-                topBar = {
-                    TopAppBar(
-                        navigationIcon = {
+        // A window of its own: its glass refracts its own content.
+        val haze = rememberHazeState()
+        var bar by remember { mutableStateOf(0) }
+        val density = LocalDensity.current
+        CompositionLocalProvider(LocalHaze provides haze, LocalBottomBars provides with(density) { bar.toDp() }) {
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                GlassPage({
+                    GlassTopBar(
+                        title = { Title(resources.getString(R.string.send_to_shokz), resources.getString(R.string.step_of_2, step + 1)) },
+                        navigation = {
                             IconButton({ if (step == 0) onDismiss() else step = 0 }) {
                                 Icon(
                                     if (step == 0) Icons.Default.Close else Icons.AutoMirrored.Filled.ArrowBack,
                                     if (step == 0) resources.getString(R.string.cancel) else resources.getString(R.string.back))
                             }
                         },
-                        title = { Title(resources.getString(R.string.send_to_shokz), resources.getString(R.string.step_of_2, step + 1)) },
-                        actions = {
-                            if (step == 1) TextButton({ naming = true }) { Text(resources.getString(R.string.new_folder)) }
-                        },
                     )
-                },
-                bottomBar = {
-                    Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                        if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
-                        Button(
-                            onClick = {
-                                if (step == 0) {
-                                    step = 1
-                                } else {
-                                    sending = true
-                                    scope.launch {
-                                        try {
-                                            app.send(browser.selection.toList(), chosen.ifEmpty { null })
-                                            browser.selection.clear()
-                                            browser.suggested = ""
-                                            actions.sent()
-                                            onDismiss()
-                                        } catch (e: CancellationException) {
-                                            throw e
-                                        } catch (e: Exception) {
-                                            error = e.message ?: resources.getString(R.string.the_songs_could_not_be_sent)
-                                            sending = false
-                                        }
-                                    }
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = browser.selection.isNotEmpty() && !sending && (step == 0 || app.folder() != null),
-                        ) { Text(if (step == 0) resources.getString(R.string.next) else resources.getString(R.string.send_songs_count, browser.selection.size)) }
+                    if (step == 1) {
+                        GlassBox(Modifier.align(Alignment.End)) {
+                            TextButton({ naming = true }) { Text(resources.getString(R.string.new_folder)) }
+                        }
                     }
-                },
-            ) { padding ->
+                }, Modifier.readable(FORM_WIDTH)) {
+                    val padding = LocalListPadding.current
                 if (step == 0) {
-                    LazyColumn(Modifier.padding(padding).fillMaxSize()) {
+                    LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
                         item {
                             Text(resources.getString(R.string.they_play_in_this_order), Modifier.padding(horizontal = 16.dp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -149,11 +129,51 @@ fun SendDialog(app: ShokzApp, actions: Actions, onDismiss: () -> Unit) {
                     val all =
                         (listOfNotNull(created.ifEmpty { null }.takeIf { name -> folders?.none { it.equals(name, true) } == true }) +
                             folders.orEmpty())
-                    LazyColumn(Modifier.padding(padding).fillMaxSize()) {
+                    LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
                         item { FolderChoice(resources.getString(R.string.headset_root), chosen.isEmpty()) { chosen = "" } }
                         items(all) { name ->
                             val new = folders?.none { it.equals(name, true) } == true
                             FolderChoice(if (new) resources.getString(R.string.new_folder_name, name) else name, chosen.equals(name, true)) { chosen = name }
+                        }
+                    }
+                }
+                }
+                Column(
+                    Modifier.align(Alignment.BottomCenter).readable(FORM_WIDTH).onSizeChanged { bar = it.height }
+                        .navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
+                    val enabled = browser.selection.isNotEmpty() && !sending && (step == 0 || app.folder() != null)
+                    GlassBox(Modifier.fillMaxWidth(), tint = if (enabled) Color(0x7319B8B8) else GLASS) {
+                        TextButton(
+                            onClick = {
+                                if (step == 0) {
+                                    step = 1
+                                } else {
+                                    sending = true
+                                    scope.launch {
+                                        try {
+                                            app.send(browser.selection.toList(), chosen.ifEmpty { null })
+                                            browser.selection.clear()
+                                            browser.suggested = ""
+                                            actions.sent()
+                                            onDismiss()
+                                        } catch (e: CancellationException) {
+                                            throw e
+                                        } catch (e: Exception) {
+                                            error = e.message ?: resources.getString(R.string.the_songs_could_not_be_sent)
+                                            sending = false
+                                        }
+                                    }
+                                }
+                            },
+                            modifier = Modifier.height(52.dp),
+                            enabled = enabled,
+                        ) {
+                            Text(
+                                if (step == 0) resources.getString(R.string.next) else resources.getString(R.string.send_songs_count, browser.selection.size),
+                                color = if (enabled) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontWeight = FontWeight.Bold,
+                            )
                         }
                     }
                 }

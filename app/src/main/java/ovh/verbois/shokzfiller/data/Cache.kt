@@ -83,7 +83,7 @@ class PlaylistCache(private val file: File) {
     fun playlists(): List<Playlist>? =
         data.optJSONArray("playlists")?.let { list ->
             (0 until list.length()).map(list::getJSONObject).map {
-                Playlist(it.getString("id"), it.getString("title"), it.optString("count"))
+                Playlist(it.getString("id"), it.getString("title"), it.optString("count"), it.optString("art"))
             }
         }
 
@@ -92,7 +92,7 @@ class PlaylistCache(private val file: File) {
 
     @Synchronized
     fun savePlaylists(playlists: List<Playlist>) {
-        data.put("playlists", JSONArray(playlists.map { JSONObject().put("id", it.id).put("title", it.title).put("count", it.count) }))
+        data.put("playlists", JSONArray(playlists.map { JSONObject().put("id", it.id).put("title", it.title).put("count", it.count).put("art", it.art) }))
         file.store(data)
     }
 

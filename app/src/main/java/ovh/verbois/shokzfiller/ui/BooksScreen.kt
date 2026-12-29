@@ -1,5 +1,7 @@
 package ovh.verbois.shokzfiller.ui
 
+import androidx.compose.foundation.layout.Box
+import ovh.verbois.shokzfiller.data.Cover
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,16 +17,12 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryScrollableTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -42,52 +40,58 @@ fun BooksScreen(app: ShokzApp, actions: Actions) {
     val books = app.books
     val connection by app.connection.collectAsState()
     LaunchedEffect(connection) { books.start() }
-    Column(Modifier.fillMaxSize().tourTarget("books")) {
-        if (books.searching) {
-            SearchBar(books.query, stringResource(R.string.title_or_author), { books.query = it }, { books.show(0) }, books::closeSearch)
-        } else {
-            TopAppBar(
-                navigationIcon = { Logo() },
-                title = { Text(stringResource(R.string.audiobookshelf)) },
-                actions = {
+    GlassPage(
+        modifier = Modifier.tourTarget("books"),
+        header = {
+            if (books.searching) {
+                SearchBar(books.query, stringResource(R.string.title_or_author), { books.query = it }, { books.show(0) }, books::closeSearch)
+            } else {
+                GlassTopBar(title = { Text(stringResource(R.string.audiobookshelf), maxLines = 1) }, navigation = { Logo() }) {
                     if (connection != null) {
                         IconButton({ books.searching = true }) { Icon(Icons.Default.Search, stringResource(R.string.search)) }
                         OverflowMenu(listOf(MenuItem(stringResource(R.string.refresh)) { books.show(books.number, force = true) }))
                     }
                     IconButton(actions.settings) { Icon(Icons.Default.Settings, stringResource(R.string.settings)) }
-                },
-            )
-        }
-        if (connection == null) {
-            Hint(stringResource(R.string.connect_your_audiobookshelf_server_to_send_audiobooks), stringResource(R.string.connect), actions.settings)
-            return@Column
-        }
-        val libraries = books.libraries.items.orEmpty()
-        ListStatus(books.libraries, stringResource(R.string.no_audiobook_library_on_this_server)) {
-            books.reset()
-            books.start()
-        }
-        if (libraries.size > 1) {
-            val current = libraries.indexOf(books.library).coerceAtLeast(0)
-            PrimaryScrollableTabRow(current, edgePadding = 8.dp) {
-                libraries.forEach { library ->
-                    Tab(library == books.library, { books.select(library) }, text = { Text(library.name) },
-                        unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
+            val libraries = books.libraries.items.orEmpty()
+            if (connection != null && libraries.size > 1) {
+                val current = libraries.indexOf(books.library).coerceAtLeast(0)
+                GlassTabs(libraries.map { it.name }, current) { books.select(libraries[it]) }
+            }
+        },
+    ) {
+        if (connection == null) {
+            Box(Modifier.fillMaxSize().padding(LocalListPadding.current)) {
+                Hint(stringResource(R.string.connect_your_audiobookshelf_server_to_send_audiobooks), stringResource(R.string.connect), actions.settings)
+            }
+            return@GlassPage
         }
-        ListStatus(books.page, stringResource(R.string.no_audiobook_found)) { books.show(books.number, force = true) }
-        LazyColumn(Modifier.weight(1f)) {
-            items(books.page.items.orEmpty(), key = { it.id }) { book -> BookLine(app, book) }
-        }
-        if (books.pages > 1) {
-            Row(Modifier.fillMaxWidth(), Arrangement.Center, Alignment.CenterVertically) {
-                IconButton({ books.show(books.number - 1) }, enabled = books.number > 0) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.previous_page))
+        val librariesReady = !books.libraries.items.isNullOrEmpty()
+        GlassList(
+            if (librariesReady) books.page else books.libraries,
+            stringResource(if (librariesReady) R.string.no_audiobook_found else R.string.no_audiobook_library_on_this_server),
+            {
+                if (librariesReady) {
+                    books.show(books.number, force = true)
+                } else {
+                    books.reset()
+                    books.start()
                 }
-                Text(stringResource(R.string.page_number, books.number + 1, books.pages))
-                IconButton({ books.show(books.number + 1) }, enabled = books.number + 1 < books.pages) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.next_page))
+            },
+        ) {
+            items(books.page.items.orEmpty(), key = { it.id }) { book -> BookLine(app, book) }
+            if (books.pages > 1) {
+                item {
+                    Row(Modifier.fillMaxWidth(), Arrangement.Center, Alignment.CenterVertically) {
+                        IconButton({ books.show(books.number - 1) }, enabled = books.number > 0) {
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.previous_page))
+                        }
+                        Text(stringResource(R.string.page_number, books.number + 1, books.pages))
+                        IconButton({ books.show(books.number + 1) }, enabled = books.number + 1 < books.pages) {
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.next_page))
+                        }
+                    }
                 }
             }
         }
@@ -106,21 +110,27 @@ private fun BookLine(app: ShokzApp, book: Audiobook) {
     Line(
         book.title,
         listOf(book.author, length(book.duration)).filter { it.isNotEmpty() }.joinToString(" · "),
-        Modifier.background(
-            if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface),
+        if (selected) Modifier.background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)) else Modifier,
         onClick = { books.toggle(book) },
-        leading = { PlayButton(app, books.playable(book)) },
+        leading = { CoverButton(app, bookCover(app, book.id), books.playable(book)) },
     ) {
         Checkbox(selected, { books.toggle(book) })
     }
 }
+
+/** The cover served by the connected server, with the session token in a header only. */
+fun bookCover(app: ShokzApp, id: String): Cover? =
+    app.connection.value?.let { server ->
+        val (url, headers) = server.cover(id)
+        Cover("book:${server.server}:$id", url, headers)
+    }
 
 /** What will be spoken, shown before the export. */
 @Composable
 fun BookReview(app: ShokzApp, onDismiss: () -> Unit, onSend: () -> Unit) {
     val config by app.settings.config.collectAsState()
     val options = config.books
-    AlertDialog(
+    GlassAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.send_audiobooks_count, app.books.selection.size)) },
         text = {

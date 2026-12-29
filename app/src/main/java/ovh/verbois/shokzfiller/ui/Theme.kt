@@ -7,7 +7,7 @@ import androidx.compose.ui.graphics.Color
 
 private val accent = Color(0xFF32D4CF)
 private val onAccent = Color(0xFF071B25)
-private val background = Color(0xFF0B1119)
+private val background = Color(0xFF070A12)
 private val surface = Color(0xFF1B222C)
 private val text = Color(0xFFEEF3F8)
 private val muted = Color(0xFFA4B0C0)
