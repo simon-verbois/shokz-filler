@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2026.53.2 - 2026-12-29
+
 - Transfers stay in the history after the app closes. The Transfers menu can clear finished entries.
 - The interface follows the phone's language and supports English, French, Dutch, German, and Spanish. Settings include short descriptions.
 - **Same sound on both sides** mixes the channels with headroom and exports stereo MP3s for YouTube Music, Audiobookshelf, and local files.
