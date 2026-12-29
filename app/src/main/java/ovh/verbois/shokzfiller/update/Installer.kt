@@ -26,13 +26,13 @@ object Installer {
     fun install(context: Context, apk: File) {
         @Suppress("DEPRECATION")
         val archive = context.packageManager.getPackageArchiveInfo(apk.path, 0)
-        if (archive?.packageName != context.packageName) throw IOException("The update is not a Shokz Filler package.")
+        if (archive?.packageName != context.packageName) throw IOException(context.getString(R.string.the_update_is_not_a_shokz_filler))
         if (!context.packageManager.canRequestPackageInstalls()) {
             // Android asks the user once; the download is kept for the next try.
             context.startActivity(
                 Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${context.packageName}".toUri())
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            throw IOException("Allow Shokz Filler to install updates, then tap Install again.")
+            throw IOException(context.getString(R.string.allow_shokz_filler_to_install_updates_then))
         }
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
@@ -76,7 +76,7 @@ class InstallReceiver : BroadcastReceiver() {
             PackageInstaller.STATUS_FAILURE_ABORTED -> updates.installCancelled()
             else ->
                 updates.installFailed(
-                    intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "Installation failed ($status)")
+                    intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: context.getString(R.string.installation_failed, status))
         }
     }
 }
@@ -92,7 +92,7 @@ class UpdatedReceiver : BroadcastReceiver() {
             return
         }
         manager.createNotificationChannel(
-            NotificationChannel("updates", "Updates", NotificationManager.IMPORTANCE_DEFAULT))
+            NotificationChannel("updates", context.getString(R.string.updates), NotificationManager.IMPORTANCE_DEFAULT))
         val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName
         val open =
             PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
@@ -100,8 +100,8 @@ class UpdatedReceiver : BroadcastReceiver() {
             2,
             NotificationCompat.Builder(context, "updates")
                 .setSmallIcon(R.drawable.ic_download)
-                .setContentTitle("Shokz Filler updated to $version")
-                .setContentText("Tap to reopen")
+                .setContentTitle(context.getString(R.string.shokz_filler_updated_to, version))
+                .setContentText(context.getString(R.string.tap_to_reopen))
                 .setContentIntent(open)
                 .setAutoCancel(true)
                 .build())

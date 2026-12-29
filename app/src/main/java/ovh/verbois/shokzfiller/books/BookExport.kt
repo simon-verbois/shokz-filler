@@ -30,7 +30,7 @@ class BookExport(
     fun transfers(
         book: Audiobook,
         options: BookOptions,
-        channels: () -> Int,
+        sameAudio: () -> Boolean,
     ): List<Transfer> {
         options.validate()
         val parts = Audiobooks.plan(book)
@@ -56,7 +56,7 @@ class BookExport(
                     }
 
                     override suspend fun convert(downloaded: File, workDir: File): File {
-                        val output = render(book, part, downloaded, options, channels(), workDir)
+                        val output = render(book, part, downloaded, options, sameAudio(), workDir)
                         made.add(part.number)
                         withContext(Dispatchers.IO) { release(folder, parts, made) }
                         return output
@@ -86,7 +86,7 @@ class BookExport(
         part: ExportPart,
         sources: File,
         options: BookOptions,
-        channels: Int,
+        sameAudio: Boolean,
         workDir: File,
     ): File {
         val pieces = mutableListOf<File>()
@@ -95,7 +95,7 @@ class BookExport(
         if (text.isNotEmpty()) {
             val wave = File(made, "intro.wav")
             speech.synthesize(text, Voices.of(options.voice), options.rate, wave)
-            pieces += encode(listOf("-i", wave.path, "-af", "apad=pad_dur=1.5"), channels, File(made, "intro.mp3"))
+            pieces += encode(listOf("-i", wave.path), sameAudio, File(made, "intro.mp3"), audioFilter = "apad=pad_dur=1.5")
             wave.delete()
         }
         part.segments.forEachIndexed { i, segment ->
@@ -103,7 +103,7 @@ class BookExport(
                 listOf("-ss", seconds(segment.offset), "-t", seconds(segment.duration),
                     "-i", File(sources, "source-${segment.sourceIndex}").path,
                     "-map", "0:a:0", "-map_metadata", "-1", "-map_chapters", "-1")
-            pieces += encode(input, channels, File(made, "segment-$i.mp3"))
+            pieces += encode(input, sameAudio, File(made, "segment-$i.mp3"))
         }
         val joined =
             if (pieces.size == 1) {
@@ -124,14 +124,19 @@ class BookExport(
                 Tags(part.title, book.author, sourceId(book.id, part, options), book.title,
                     part.number, part.total, audiobook = true)
             Id3.write(joined, output, tags)
-            Mp3.validate(output, channels)
+            Mp3.validate(output)
             made.deleteRecursively()
         }
         return output
     }
 
-    private suspend fun encode(input: List<String>, channels: Int, output: File): File {
-        ffmpeg.run(input + Ffmpeg.target(channels) + output.path)
+    private suspend fun encode(
+        input: List<String>,
+        sameAudio: Boolean,
+        output: File,
+        audioFilter: String? = null,
+    ): File {
+        ffmpeg.run(input + Ffmpeg.target(sameAudio, audioFilter) + output.path)
         return output
     }
 

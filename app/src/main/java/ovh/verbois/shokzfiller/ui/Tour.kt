@@ -40,7 +40,9 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import ovh.verbois.shokzfiller.R
 
 /** Where the widgets the guided tour points at are on screen. */
 class TourTargets {
@@ -57,37 +59,28 @@ fun Modifier.tourTarget(key: String): Modifier =
 
 enum class Page { Music, Books, Headset, Transfers, Settings }
 
-data class TourStep(val page: Page, val target: String, val title: String, val text: String)
+data class TourStep(val page: Page, val target: String, val title: Int, val text: Int)
 
 val tourSteps =
     listOf(
-        TourStep(Page.Music, "navigation", "Welcome to Shokz Filler",
-            "Fill your Shokz headphones with music and audiobooks, straight from your phone. The navigation " +
-                "bar leads to music, audiobooks, the headset's files and transfers."),
-        TourStep(Page.Headset, "device", "Choose your Shokz",
-            "Plug your headphones into your phone or tablet in USB mode, tap Choose headset and select its root in the " +
-                "file picker. This page then shows the free space."),
-        TourStep(Page.Settings, "accounts", "Connect your accounts",
-            "Connect YouTube Music to access My playlists and pick the chart region. For Audiobookshelf, " +
-                "enter your server address and credentials. Save keeps your changes, Discard undoes them."),
-        TourStep(Page.Music, "search", "Find your music",
-            "Swipe between the Top 100 of your country, the Top 100 of the world and My playlists. Tap the " +
-                "magnifier to search songs or playlists; tap an artist's name to see more of their songs."),
-        TourStep(Page.Music, "tabs", "Build your send list",
-            "Tap the play icon to listen first. Tap + to add a song to your send list, then Send to " +
-                "Shokz to review, reorder and choose a folder. Tap the current tab again to refresh it."),
-        TourStep(Page.Books, "books", "Take audiobooks with you",
-            "After connecting in Settings, choose a library and select books. Send exports one numbered MP3 " +
-                "per chapter in playback order, after showing you the chapter announcements."),
-        TourStep(Page.Headset, "device", "Manage files and import MP3s",
-            "Browse the headset, listen to a file, or use Add MP3 to import audio from your phone, converted " +
-                "when needed. Select files to rename, move or delete them; deletion asks for confirmation."),
-        TourStep(Page.Transfers, "navigation", "Follow your transfers",
-            "Watch downloads, conversions and copies here. Cancel, retry or clear them. The badge keeps you " +
-                "informed on other pages. Existing files are preserved."),
-        TourStep(Page.Music, "settings", "Ready when you are",
-            "Open Settings, then Guided tour, whenever you need a reminder. You will return to the page you " +
-                "were using when you close the tour."),
+        TourStep(Page.Music, "navigation", R.string.welcome_to_shokz_filler,
+            R.string.fill_your_shokz_headphones_with_music_and),
+        TourStep(Page.Headset, "device", R.string.choose_your_shokz,
+            R.string.plug_your_headphones_into_your_phone_or),
+        TourStep(Page.Settings, "accounts", R.string.connect_your_accounts,
+            R.string.connect_youtube_music_to_access_my_playlists),
+        TourStep(Page.Music, "search", R.string.find_your_music,
+            R.string.swipe_between_the_top_100_of_your),
+        TourStep(Page.Music, "tabs", R.string.build_your_send_list,
+            R.string.tap_the_play_icon_to_listen_first),
+        TourStep(Page.Books, "books", R.string.take_audiobooks_with_you,
+            R.string.after_connecting_in_settings_choose_a_library),
+        TourStep(Page.Headset, "device", R.string.manage_files_and_import_mp3s,
+            R.string.browse_the_headset_listen_to_a_file),
+        TourStep(Page.Transfers, "navigation", R.string.follow_your_transfers,
+            R.string.watch_downloads_conversions_and_copies_here_the),
+        TourStep(Page.Music, "settings", R.string.ready_when_you_are,
+            R.string.open_settings_then_guided_tour_whenever_you),
     )
 
 @Composable
@@ -127,16 +120,16 @@ fun TourOverlay(index: Int, onIndex: (Int) -> Unit, onClose: () -> Unit) {
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
         ) {
             Column(Modifier.padding(16.dp)) {
-                Text("QUICK START  ·  ${index + 1} / ${tourSteps.size}", color = accent,
+                Text(stringResource(R.string.quick_start, index + 1, tourSteps.size), color = accent,
                     style = MaterialTheme.typography.labelSmall)
-                Text(step.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = 4.dp))
-                Text(step.text, style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(step.title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = 4.dp))
+                Text(stringResource(step.text), style = MaterialTheme.typography.bodyMedium)
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClose) { Text("Skip") }
+                    TextButton(onClose) { Text(stringResource(R.string.skip)) }
                     Box(Modifier.weight(1f))
-                    TextButton({ onIndex(index - 1) }, enabled = index > 0) { Text("Back") }
+                    TextButton({ onIndex(index - 1) }, enabled = index > 0) { Text(stringResource(R.string.back)) }
                     Button({ if (index == tourSteps.lastIndex) onClose() else onIndex(index + 1) }) {
-                        Text(if (index == tourSteps.lastIndex) "Done" else "Next")
+                        Text(if (index == tourSteps.lastIndex) stringResource(R.string.done) else stringResource(R.string.next))
                     }
                 }
             }

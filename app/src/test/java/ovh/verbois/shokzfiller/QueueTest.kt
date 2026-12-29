@@ -11,6 +11,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -29,6 +30,7 @@ import ovh.verbois.shokzfiller.device.Journal
 import ovh.verbois.shokzfiller.queue.Recipe
 import ovh.verbois.shokzfiller.queue.Stage
 import ovh.verbois.shokzfiller.queue.Transfer
+import ovh.verbois.shokzfiller.queue.TransferHistory
 import ovh.verbois.shokzfiller.queue.TransferQueue
 
 /** A headset in memory that can run out of space or disconnect in the middle of a copy. */
@@ -216,6 +218,54 @@ class QueueTest {
         device.free = 10
         assertThrows(IOException::class.java) { copier.copy(source, device, "y.mp3") }
         assertTrue("y.mp3" !in device.files)
+    }
+
+    @Test
+    fun restoresFinishedTransfersAndClearingSurvivesReopening() = runTest {
+        val device = FakeFolder()
+        val path = File(temporary.root, "history.json")
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        fun openQueue() = TransferQueue(
+            { device }, temporary.newFolder(), backgroundScope, copier(), dispatcher, TransferHistory(path),
+        )
+        val original = openQueue()
+        original.add(listOf(transfer("finished"), transfer("failed", fail = true)), "Mix")
+        runCurrent()
+        val reopened = openQueue()
+        runCurrent()
+        assertEquals(listOf(Stage.Complete, Stage.Failed), reopened.items.value.map { it.stage })
+        assertEquals(listOf("finished.mp3", "No network"), reopened.items.value.map { it.message })
+        assertEquals(listOf("Mix", "Mix"), reopened.items.value.map { it.folder })
+        assertTrue(reopened.items.value.none { it.retryable })
+
+        reopened.clearFinished()
+        runCurrent()
+        val cleared = openQueue()
+        runCurrent()
+        assertTrue(cleared.items.value.isEmpty())
+        assertEquals(listOf("finished.mp3"), device.folders.getValue("Mix").published)
+    }
+
+    @Test
+    fun unfinishedWorkIsListedAsInterruptedAndDoesNotRunAgain() = runTest {
+        val device = FakeFolder()
+        val path = File(temporary.root, "history.json")
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        fun openQueue() = TransferQueue(
+            { device }, temporary.newFolder(), backgroundScope, copier(), dispatcher, TransferHistory(path),
+        )
+        val original = openQueue()
+        val pending = CompletableDeferred<Unit>()
+        original.add(listOf(transfer("pending", gate = pending)), null)
+        runCurrent()
+        assertEquals(Stage.Downloading, original.items.value.single().stage)
+        val reopened = openQueue()
+        runCurrent()
+        assertEquals(Stage.Interrupted, reopened.items.value.single().stage)
+        assertTrue(device.published.isEmpty())
+
+        pending.complete(Unit)
+        runCurrent()
     }
 
     @Test

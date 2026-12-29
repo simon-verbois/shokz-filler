@@ -1,14 +1,19 @@
 package ovh.verbois.shokzfiller.queue
 
+import androidx.annotation.StringRes
 import java.io.File
+import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.logging.Logger
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,6 +24,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import ovh.verbois.shokzfiller.R
 import ovh.verbois.shokzfiller.core.OrderGate
 import ovh.verbois.shokzfiller.device.DeviceCopier
 import ovh.verbois.shokzfiller.device.DeviceFolder
@@ -54,6 +60,14 @@ enum class Stage(val active: Boolean) {
     Skipped(false),
     Failed(false),
     Cancelled(false),
+    Interrupted(false),
+}
+
+enum class TransferNote(@StringRes val resource: Int) {
+    AlreadyQueued(R.string.already_queued_for_this_folder),
+    AlreadyOnDevice(R.string.already_on_the_headset),
+    ChooseFolder(R.string.choose_the_headset_folder_first),
+    DeviceDisconnected(R.string.the_headset_is_not_connected),
 }
 
 data class Item(
@@ -64,7 +78,11 @@ data class Item(
     val stage: Stage = Stage.Queued,
     val progress: Float = 0f,
     val message: String = "",
-)
+    val note: TransferNote? = null,
+    val historical: Boolean = false,
+) {
+    val retryable: Boolean get() = !historical && (stage == Stage.Failed || stage == Stage.Cancelled)
+}
 
 /**
  * The desktop pipeline: 3 downloads, 2 conversions, 1 copy at a time, and numbered files published
@@ -76,6 +94,8 @@ class TransferQueue(
     private val scope: CoroutineScope,
     private val copier: DeviceCopier,
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    history: TransferHistory? = null,
+    private val describeError: (Exception) -> String? = { it.message },
 ) {
     private class Entry(
         val order: Transfer,
@@ -94,6 +114,28 @@ class TransferQueue(
     private val gates = HashMap<String?, Pair<OrderGate, Int>>()
     private val state = MutableStateFlow<List<Item>>(emptyList())
     val items = state.asStateFlow()
+
+    private val historyLoaded = CompletableDeferred<Unit>().apply {
+        if (history == null) complete(Unit)
+    }
+    private val historyChanges = history?.let { Channel<Unit>(Channel.CONFLATED) }
+
+    init {
+        if (history != null && historyChanges != null) {
+            scope.launch(io) {
+                val saved = history.load()
+                state.update { saved + it }
+                historyLoaded.complete(Unit)
+                for (event in historyChanges) {
+                    try {
+                        history.save(state.value)
+                    } catch (e: IOException) {
+                        Logger.getLogger(TransferHistory::class.java.name).warning(e.message)
+                    }
+                }
+            }
+        }
+    }
 
     /** The position after the last one handed out for [folder] by this queue, or 1. */
     @Synchronized
@@ -123,12 +165,13 @@ class TransferQueue(
             val item = Item(id, order.title, order.subtitle, folder)
             state.update { it + item }
             if (duplicate) {
-                update(id) { it.copy(stage = Stage.Skipped, message = "Already queued for this folder") }
+                setStage(id, Stage.Skipped, 0f, note = TransferNote.AlreadyQueued)
                 order.position?.let { gate?.done(it) }
             } else {
                 start(id, entry)
             }
         }
+        if (orders.isNotEmpty()) historyChanges?.trySend(Unit)
     }
 
     private fun start(id: String, entry: Entry) {
@@ -142,7 +185,7 @@ class TransferQueue(
         // Also runs when the job is cancelled before it ever started.
         job.invokeOnCompletion {
             entry.order.position?.let { entry.gate?.done(it) }
-            if (job.isCancelled) update(id) { it.copy(stage = Stage.Cancelled, progress = 0f, message = "") }
+            if (job.isCancelled) setStage(id, Stage.Cancelled, 0f)
         }
         job.start()
     }
@@ -154,29 +197,37 @@ class TransferQueue(
     /** Failed and cancelled items start again; a finished download or partial copy is reused. */
     fun retry(ids: Collection<String>) {
         for (item in state.value.filter { it.id in ids }) {
-            if (item.stage != Stage.Failed && item.stage != Stage.Cancelled) continue
+            if (!item.retryable) continue
             val entry = entries[item.id] ?: continue
-            update(item.id) { it.copy(stage = Stage.Queued, progress = 0f, message = "") }
+            update(item.id) { it.copy(stage = Stage.Queued, progress = 0f, message = "", note = null) }
+            historyChanges?.trySend(Unit)
             start(item.id, entry)
         }
     }
 
     fun clearFinished() {
+        if (!historyLoaded.isCompleted) {
+            scope.launch {
+                historyLoaded.await()
+                clearFinished()
+            }
+            return
+        }
         val finished = state.value.filter { !it.stage.active }.map { it.id }.toSet()
         finished.forEach { entries.remove(it) }
         state.update { list -> list.filter { it.id !in finished } }
+        if (finished.isNotEmpty()) historyChanges?.trySend(Unit)
     }
 
     private suspend fun run(id: String, entry: Entry) {
         val order = entry.order
-        fun stage(stage: Stage, progress: Float, message: String = "") =
-            update(id) { it.copy(stage = stage, progress = progress, message = message) }
+        fun stage(stage: Stage, progress: Float, message: String = "") = setStage(id, stage, progress, message)
         var finished = false
         try {
-            if (root() == null) return stage(Stage.Failed, 0f, "Choose the headset folder first")
+            if (root() == null) return setStage(id, Stage.Failed, 0f, note = TransferNote.ChooseFolder)
             if (onDevice(entry)) {
                 finished = true
-                return stage(Stage.Skipped, 1f, "Already on the headset")
+                return setStage(id, Stage.Skipped, 1f, note = TransferNote.AlreadyOnDevice)
             }
             var made = entry.made?.takeIf { it.isFile }
             if (made == null) {
@@ -195,26 +246,30 @@ class TransferQueue(
             }
             stage(Stage.Waiting, 0.75f)
             order.position?.let { entry.gate?.await(it) }
-            copying.withLock {
+            finished = copying.withLock {
                 stage(Stage.Transferring, 0.75f)
                 withContext(io) {
-                    val device = root() ?: error("The headset is not connected")
+                    val device = root()
+                    if (device == null) {
+                        setStage(id, Stage.Failed, 0f, note = TransferNote.DeviceDisconnected)
+                        return@withContext false
+                    }
                     val target = device.path(entry.folder, create = true)!!
                     if (copier.contains(target, order.sourceId)) {
-                        stage(Stage.Skipped, 1f, "Already on the headset")
+                        setStage(id, Stage.Skipped, 1f, note = TransferNote.AlreadyOnDevice)
                     } else {
                         val name =
                             copier.copy(made, target, order.fileName,
                                 { stage(Stage.Transferring, 0.75f + it * 0.25f) }) { coroutineContext.ensureActive() }
                         stage(Stage.Complete, 1f, name)
                     }
+                    true
                 }
             }
-            finished = true
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            val message = e.message?.trim()?.lineSequence()?.lastOrNull() ?: e.javaClass.simpleName
+            val message = describeError(e)?.trim()?.lineSequence()?.lastOrNull() ?: e.javaClass.simpleName
             stage(Stage.Failed, 0f, message)
         } finally {
             if (finished) entry.workDir.deleteRecursively()
@@ -227,6 +282,17 @@ class TransferQueue(
             val target = device?.path(entry.folder, create = false)
             target != null && copier.contains(target, entry.order.sourceId)
         }
+
+    private fun setStage(
+        id: String,
+        stage: Stage,
+        progress: Float,
+        message: String = "",
+        note: TransferNote? = null,
+    ) {
+        update(id) { it.copy(stage = stage, progress = progress, message = message, note = note) }
+        if (!stage.active) historyChanges?.trySend(Unit)
+    }
 
     private fun update(id: String, change: (Item) -> Item) {
         state.update { list -> list.map { if (it.id == id) change(it) else it } }

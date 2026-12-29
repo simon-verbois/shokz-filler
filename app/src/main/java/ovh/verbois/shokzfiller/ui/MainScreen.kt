@@ -46,6 +46,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -131,7 +132,7 @@ fun MainScreen(app: ShokzApp, build: (settings: () -> Unit, tour: () -> Unit, se
             BookReview(app, { reviewing = false }) {
                 reviewing = false
                 if (app.folder() == null) {
-                    app.books.message = "Choose the headset folder first"
+                    app.books.message = app.getString(R.string.choose_the_headset_folder_first)
                 } else {
                     app.books.export()
                     actions.sent()
@@ -155,10 +156,10 @@ private fun Home(
     val wide = windowWidth() >= RAIL_WIDTH
     val items =
         listOf(
-            Triple(Page.Music, R.drawable.ic_music, "YT Music"),
-            Triple(Page.Books, R.drawable.ic_book, "Audiobookshelf"),
-            Triple(Page.Headset, R.drawable.ic_headset, "Headset"),
-            Triple(Page.Transfers, R.drawable.ic_download, "Transfers"),
+            Triple(Page.Music, R.drawable.ic_music, stringResource(R.string.yt_music)),
+            Triple(Page.Books, R.drawable.ic_book, stringResource(R.string.audiobookshelf)),
+            Triple(Page.Headset, R.drawable.ic_headset, stringResource(R.string.headset)),
+            Triple(Page.Transfers, R.drawable.ic_download, stringResource(R.string.transfers)),
         )
 
     @Composable
@@ -168,7 +169,7 @@ private fun Home(
     // Small enough for "Audiobookshelf" to stay on one line.
     @Composable
     fun label(text: String) =
-        Text(text, style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp), maxLines = 1, softWrap = false)
+        Text(text, style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
 
     Row(Modifier.fillMaxSize()) {
         if (wide) {
@@ -197,12 +198,12 @@ private fun Home(
                     Column(Modifier.readable()) {
                         val songs = app.browser.selection.size
                         if (page == Page.Music && songs > 0) {
-                            SelectionBar("Send to Shokz ($songs)", send) { app.browser.selection.clear() }
+                            SelectionBar(stringResource(R.string.send_to_shokz_count, songs), send) { app.browser.selection.clear() }
                         }
                         val books = app.books.selection.size
                         if (page == Page.Books && books > 0) {
                             SelectionBar(
-                                if (app.books.sending) "Preparing…" else "Send to Shokz ($books)",
+                                if (app.books.sending) stringResource(R.string.preparing) else stringResource(R.string.send_to_shokz_count, books),
                                 review) { app.books.selection.clear() }
                         }
                         PlayerBar(app)
@@ -242,7 +243,7 @@ private fun SelectionBar(label: String, onSend: () -> Unit, onClear: () -> Unit)
     Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Button(onSend, Modifier.weight(1f)) { Text(label) }
-            TextButton(onClear) { Text("Clear") }
+            TextButton(onClear) { Text(stringResource(R.string.clear)) }
         }
     }
 
@@ -261,11 +262,11 @@ fun PlayerBar(app: ShokzApp) {
                     color = if (state.error.isEmpty()) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error,
                 )
                 if (state.loading == null && state.error.isEmpty()) {
-                    Action(if (state.playing) R.drawable.ic_pause else R.drawable.ic_play, if (state.playing) "Pause" else "Play") {
+                    Action(if (state.playing) R.drawable.ic_pause else R.drawable.ic_play, if (state.playing) stringResource(R.string.pause) else stringResource(R.string.play)) {
                         app.player.pauseOrResume()
                     }
                 }
-                Action(R.drawable.ic_stop, "Stop") { app.player.stop() }
+                Action(R.drawable.ic_stop, stringResource(R.string.stop)) { app.player.stop() }
             }
             val loading = state.loading
             if (loading != null) {
@@ -314,7 +315,7 @@ private fun Message(app: ShokzApp) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(message, Modifier.weight(1f))
-            IconButton(::clear) { Icon(Icons.Default.Close, "Dismiss") }
+            IconButton(::clear) { Icon(Icons.Default.Close, stringResource(R.string.dismiss)) }
         }
     }
 }
@@ -334,12 +335,12 @@ private fun UpdateOffer(app: ShokzApp, actions: Actions) {
     }
     AlertDialog(
         onDismissRequest = ::close,
-        title = { Text("Update available") },
+        title = { Text(stringResource(R.string.update_available)) },
         text = { Column { UpdateStatus(app, Actions(actions.chooseFolder, actions.importFiles, actions.signIn, actions.settings, actions.tour, actions.sent) {
             accepted = true
             actions.install()
         }) } },
         confirmButton = {},
-        dismissButton = { TextButton(::close) { Text("Later") } },
+        dismissButton = { TextButton(::close) { Text(stringResource(R.string.later)) } },
     )
 }

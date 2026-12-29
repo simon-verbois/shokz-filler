@@ -11,9 +11,17 @@ fun interface Ffmpeg {
 
     companion object {
         /** The only format written to the headset. */
-        fun target(channels: Int) =
-            listOf("-vn", "-codec:a", "libmp3lame", "-b:a", "192k", "-ar", "44100", "-ac", "$channels",
-                "-id3v2_version", "3")
+        fun target(sameAudio: Boolean, audioFilter: String? = null): List<String> = buildList {
+            val filters = listOfNotNull(audioFilter, MATCHED_CHANNELS.takeIf { sameAudio })
+            if (filters.isNotEmpty()) addAll(listOf("-af", filters.joinToString(",")))
+            addAll(listOf("-vn", "-codec:a", "libmp3lame", "-b:a", "192k", "-ar", "44100", "-ac", "2",
+                "-id3v2_version", "3"))
+        }
+
+        // Normalize the downmix weights and leave headroom for MP3 encoding before duplicating.
+        private const val MATCHED_CHANNELS =
+            "aresample=44100:out_chlayout=mono:out_sample_fmt=fltp:rematrix_maxval=1," +
+                "pan=stereo|c0=0.8*c0|c1=0.8*c0"
     }
 }
 

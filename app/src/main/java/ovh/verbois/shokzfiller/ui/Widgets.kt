@@ -46,6 +46,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
@@ -62,7 +63,7 @@ import ovh.verbois.shokzfiller.player.Playable
 @Composable
 fun Logo() =
     androidx.compose.foundation.Image(
-        painterResource(R.drawable.logo), "Shokz Filler", Modifier.padding(start = 12.dp, end = 4.dp).size(32.dp))
+        painterResource(R.drawable.logo), stringResource(R.string.shokz_filler), Modifier.padding(start = 12.dp, end = 4.dp).size(32.dp))
 
 @Composable
 fun Glyph(@DrawableRes id: Int, description: String?, modifier: Modifier = Modifier) =
@@ -75,7 +76,7 @@ fun Action(@DrawableRes id: Int, description: String, modifier: Modifier = Modif
 data class MenuItem(val label: String, val enabled: Boolean = true, val checked: Boolean = false, val onClick: () -> Unit)
 
 @Composable
-fun OverflowMenu(items: List<MenuItem>, description: String = "More options") {
+fun OverflowMenu(items: List<MenuItem>, description: String = stringResource(R.string.more_options)) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton({ open = true }) { Icon(Icons.Default.MoreVert, description) }
@@ -100,7 +101,7 @@ fun SearchBar(query: String, hint: String, onChange: (String) -> Unit, onSearch:
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     LaunchedEffect(Unit) { if (query.isEmpty()) focus.requestFocus() }
     TopAppBar(
-        navigationIcon = { IconButton(onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Close search") } },
+        navigationIcon = { IconButton(onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.close_search)) } },
         title = {
             TextField(
                 query,
@@ -124,7 +125,7 @@ fun SearchBar(query: String, hint: String, onChange: (String) -> Unit, onSearch:
             )
         },
         actions = {
-            if (query.isNotEmpty()) IconButton({ onChange("") }) { Icon(Icons.Default.Close, "Clear") }
+            if (query.isNotEmpty()) IconButton({ onChange("") }) { Icon(Icons.Default.Close, stringResource(R.string.clear)) }
         },
     )
 }
@@ -146,8 +147,8 @@ fun PlayButton(app: ShokzApp, item: Playable) {
                 if (loading > 0f) CircularProgressIndicator({ loading }, Modifier.size(24.dp))
                 else CircularProgressIndicator(Modifier.size(24.dp))
             }
-            playing -> Glyph(R.drawable.ic_pause, "Pause")
-            else -> Icon(Icons.Default.PlayArrow, "Listen")
+            playing -> Glyph(R.drawable.ic_pause, stringResource(R.string.pause))
+            else -> Icon(Icons.Default.PlayArrow, stringResource(R.string.listen))
         }
     }
 }
@@ -160,7 +161,7 @@ fun <T> ListStatus(listing: Listing<T>, empty: String, retry: () -> Unit) {
         if (listing.error.isNotEmpty()) {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(listing.error, Modifier.weight(1f), color = MaterialTheme.colorScheme.error)
-                TextButton(retry) { Text("Retry") }
+                TextButton(retry) { Text(stringResource(R.string.retry)) }
             }
         }
         if (!listing.loading && listing.error.isEmpty() && listing.items?.isEmpty() == true) Hint(empty)
@@ -202,7 +203,7 @@ fun NameDialog(title: String, initial: String, confirm: String, onDismiss: () ->
         title = { Text(title) },
         text = { OutlinedTextField(name, { name = it }, Modifier.focusRequester(focus), singleLine = true) },
         confirmButton = { TextButton({ onDone(name.text.trim()) }, enabled = name.text.isNotBlank()) { Text(confirm) } },
-        dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
 
@@ -213,7 +214,7 @@ fun ConfirmDialog(title: String, text: String, confirm: String, onDismiss: () ->
         title = { Text(title) },
         text = { Text(text) },
         confirmButton = { TextButton(onConfirm) { Text(confirm) } },
-        dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 
 /** A list row: tap for the main action, with optional leading and trailing controls. */

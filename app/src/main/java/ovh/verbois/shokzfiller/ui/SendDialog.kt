@@ -34,17 +34,20 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import ovh.verbois.shokzfiller.R
 import ovh.verbois.shokzfiller.ShokzApp
 import ovh.verbois.shokzfiller.core.Naming
 
 /** Two steps, as on the desktop: review the order, then pick or create a folder. */
 @Composable
 fun SendDialog(app: ShokzApp, actions: Actions, onDismiss: () -> Unit) {
+    val resources = LocalResources.current
     val browser = app.browser
     var step by rememberSaveable { mutableStateOf(0) }
     var folders by remember { mutableStateOf<List<String>?>(null) }
@@ -64,7 +67,7 @@ fun SendDialog(app: ShokzApp, actions: Actions, onDismiss: () -> Unit) {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    error = e.message ?: "The headset is not available"
+                    error = e.message ?: resources.getString(R.string.the_headset_is_not_available)
                     emptyList()
                 }
         }
@@ -79,12 +82,12 @@ fun SendDialog(app: ShokzApp, actions: Actions, onDismiss: () -> Unit) {
                             IconButton({ if (step == 0) onDismiss() else step = 0 }) {
                                 Icon(
                                     if (step == 0) Icons.Default.Close else Icons.AutoMirrored.Filled.ArrowBack,
-                                    if (step == 0) "Cancel" else "Back")
+                                    if (step == 0) resources.getString(R.string.cancel) else resources.getString(R.string.back))
                             }
                         },
-                        title = { Title("Send to Shokz", "Step ${step + 1} of 2") },
+                        title = { Title(resources.getString(R.string.send_to_shokz), resources.getString(R.string.step_of_2, step + 1)) },
                         actions = {
-                            if (step == 1) TextButton({ naming = true }) { Text("New folder") }
+                            if (step == 1) TextButton({ naming = true }) { Text(resources.getString(R.string.new_folder)) }
                         },
                     )
                 },
@@ -107,7 +110,7 @@ fun SendDialog(app: ShokzApp, actions: Actions, onDismiss: () -> Unit) {
                                         } catch (e: CancellationException) {
                                             throw e
                                         } catch (e: Exception) {
-                                            error = e.message ?: "The songs could not be sent"
+                                            error = e.message ?: resources.getString(R.string.the_songs_could_not_be_sent)
                                             sending = false
                                         }
                                     }
@@ -115,42 +118,42 @@ fun SendDialog(app: ShokzApp, actions: Actions, onDismiss: () -> Unit) {
                             },
                             modifier = Modifier.fillMaxWidth(),
                             enabled = browser.selection.isNotEmpty() && !sending && (step == 0 || app.folder() != null),
-                        ) { Text(if (step == 0) "Next" else "Send ${browser.selection.size} songs") }
+                        ) { Text(if (step == 0) resources.getString(R.string.next) else resources.getString(R.string.send_songs_count, browser.selection.size)) }
                     }
                 },
             ) { padding ->
                 if (step == 0) {
                     LazyColumn(Modifier.padding(padding).fillMaxSize()) {
                         item {
-                            Text("They play in this order.", Modifier.padding(horizontal = 16.dp),
+                            Text(resources.getString(R.string.they_play_in_this_order), Modifier.padding(horizontal = 16.dp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         itemsIndexed(browser.selection, key = { _, track -> track.videoId }) { i, track ->
                             Line("${i + 1}. ${track.title}", track.artist, Modifier.animateItem()) {
                                 IconButton({ browser.selection.add(i - 1, browser.selection.removeAt(i)) }, enabled = i > 0) {
-                                    Icon(Icons.Default.KeyboardArrowUp, "Move up")
+                                    Icon(Icons.Default.KeyboardArrowUp, resources.getString(R.string.move_up))
                                 }
                                 IconButton(
                                     { browser.selection.add(i + 1, browser.selection.removeAt(i)) },
                                     enabled = i < browser.selection.lastIndex,
-                                ) { Icon(Icons.Default.KeyboardArrowDown, "Move down") }
-                                IconButton({ browser.selection.removeAt(i) }) { Icon(Icons.Default.Close, "Remove") }
+                                ) { Icon(Icons.Default.KeyboardArrowDown, resources.getString(R.string.move_down)) }
+                                IconButton({ browser.selection.removeAt(i) }) { Icon(Icons.Default.Close, resources.getString(R.string.remove)) }
                             }
                         }
                     }
                 } else if (app.folder() == null) {
                     Column(Modifier.padding(padding)) {
-                        Hint("Plug your Shokz in USB mode, then choose it.", "Choose headset", actions.chooseFolder)
+                        Hint(resources.getString(R.string.plug_your_shokz_in_usb_mode_then), resources.getString(R.string.choose_headset), actions.chooseFolder)
                     }
                 } else {
                     val all =
                         (listOfNotNull(created.ifEmpty { null }.takeIf { name -> folders?.none { it.equals(name, true) } == true }) +
                             folders.orEmpty())
                     LazyColumn(Modifier.padding(padding).fillMaxSize()) {
-                        item { FolderChoice("Headset root", chosen.isEmpty()) { chosen = "" } }
+                        item { FolderChoice(resources.getString(R.string.headset_root), chosen.isEmpty()) { chosen = "" } }
                         items(all) { name ->
                             val new = folders?.none { it.equals(name, true) } == true
-                            FolderChoice(if (new) "$name  (new folder)" else name, chosen.equals(name, true)) { chosen = name }
+                            FolderChoice(if (new) resources.getString(R.string.new_folder_name, name) else name, chosen.equals(name, true)) { chosen = name }
                         }
                     }
                 }
@@ -158,7 +161,7 @@ fun SendDialog(app: ShokzApp, actions: Actions, onDismiss: () -> Unit) {
         }
     }
     if (naming) {
-        NameDialog("New folder", "", "Create", { naming = false }) {
+        NameDialog(resources.getString(R.string.new_folder), "", resources.getString(R.string.create), { naming = false }) {
             created = Naming.sanitize(it)
             chosen = folders?.firstOrNull { folder -> folder.equals(created, true) } ?: created
             naming = false

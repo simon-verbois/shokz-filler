@@ -11,7 +11,7 @@ import ovh.verbois.shokzfiller.queue.Recipe
 /** A local audio file made into the target MP3. One already compliant is copied untouched. */
 class LocalImport(
     private val ffmpeg: Ffmpeg,
-    private val channels: () -> Int,
+    private val sameAudio: () -> Boolean,
     private val open: () -> InputStream,
 ) : Recipe {
     override suspend fun download(workDir: File, progress: (Float) -> Unit): File {
@@ -34,13 +34,16 @@ class LocalImport(
     }
 
     override suspend fun convert(downloaded: File, workDir: File): File {
-        val channels = channels()
-        if (withContext(Dispatchers.IO) { runCatching { Mp3.validate(downloaded, channels) }.isSuccess }) {
+        val matchChannels = sameAudio()
+        val canCopy = !matchChannels && withContext(Dispatchers.IO) {
+            runCatching { Mp3.validate(downloaded) }.isSuccess
+        }
+        if (canCopy) {
             return downloaded
         }
         val converted = File(workDir, "import.mp3")
-        ffmpeg.run(listOf("-i", downloaded.path, "-map", "0:a:0") + Ffmpeg.target(channels) + converted.path)
-        withContext(Dispatchers.IO) { Mp3.validate(converted, channels) }
+        ffmpeg.run(listOf("-i", downloaded.path, "-map", "0:a:0") + Ffmpeg.target(matchChannels) + converted.path)
+        withContext(Dispatchers.IO) { Mp3.validate(converted) }
         downloaded.delete()
         return converted
     }

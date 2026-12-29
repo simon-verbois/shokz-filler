@@ -4,15 +4,16 @@ import android.content.SharedPreferences
 import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import ovh.verbois.shokzfiller.books.Connection
 import ovh.verbois.shokzfiller.core.BookOptions
 
 /** Everything the Settings page saves. */
 data class Config(
     /** Empty: follow the connection. */
     val region: String = "",
-    val monoYoutube: Boolean = false,
-    val monoBooks: Boolean = false,
-    val monoLocal: Boolean = false,
+    val sameAudioYoutube: Boolean = false,
+    val sameAudioBooks: Boolean = false,
+    val sameAudioLocal: Boolean = false,
     val books: BookOptions = BookOptions(),
     val checkUpdates: Boolean = true,
 )
@@ -46,9 +47,9 @@ class Settings(private val preferences: SharedPreferences) {
         config.books.validate()
         preferences.edit {
             putString("region", config.region)
-            putBoolean("monoYoutube", config.monoYoutube)
-            putBoolean("monoBooks", config.monoBooks)
-            putBoolean("monoLocal", config.monoLocal)
+            putBoolean("monoYoutube", config.sameAudioYoutube)
+            putBoolean("monoBooks", config.sameAudioBooks)
+            putBoolean("monoLocal", config.sameAudioLocal)
             putBoolean("announce", config.books.announce)
             putString("template", config.books.template)
             putString("voice", config.books.voice)
@@ -58,6 +59,21 @@ class Settings(private val preferences: SharedPreferences) {
             putBoolean("checkUpdates", config.checkUpdates)
         }
         state.value = config
+    }
+
+    fun bookConnection(): Connection? {
+        val server = value("server") ?: return null
+        val token = value("token") ?: return null
+        return Connection(server, value("user").orEmpty(), token, value("bookRefreshToken"))
+    }
+
+    fun saveBookConnection(connection: Connection?) {
+        preferences.edit {
+            putString("server", connection?.server)
+            putString("user", connection?.username)
+            putString("token", connection?.token)
+            putString("bookRefreshToken", connection?.refreshToken)
+        }
     }
 
     fun flag(name: String) = preferences.getBoolean(name, false)

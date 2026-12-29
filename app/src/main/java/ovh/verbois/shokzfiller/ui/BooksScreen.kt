@@ -6,8 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -31,7 +31,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import ovh.verbois.shokzfiller.R
 import ovh.verbois.shokzfiller.ShokzApp
 import ovh.verbois.shokzfiller.core.Audiobook
 
@@ -42,26 +44,26 @@ fun BooksScreen(app: ShokzApp, actions: Actions) {
     LaunchedEffect(connection) { books.start() }
     Column(Modifier.fillMaxSize().tourTarget("books")) {
         if (books.searching) {
-            SearchBar(books.query, "Title or author", { books.query = it }, { books.show(0) }, books::closeSearch)
+            SearchBar(books.query, stringResource(R.string.title_or_author), { books.query = it }, { books.show(0) }, books::closeSearch)
         } else {
             TopAppBar(
                 navigationIcon = { Logo() },
-                title = { Text("Audiobookshelf") },
+                title = { Text(stringResource(R.string.audiobookshelf)) },
                 actions = {
                     if (connection != null) {
-                        IconButton({ books.searching = true }) { Icon(Icons.Default.Search, "Search") }
-                        OverflowMenu(listOf(MenuItem("Refresh") { books.show(books.number, force = true) }))
+                        IconButton({ books.searching = true }) { Icon(Icons.Default.Search, stringResource(R.string.search)) }
+                        OverflowMenu(listOf(MenuItem(stringResource(R.string.refresh)) { books.show(books.number, force = true) }))
                     }
-                    IconButton(actions.settings) { Icon(Icons.Default.Settings, "Settings") }
+                    IconButton(actions.settings) { Icon(Icons.Default.Settings, stringResource(R.string.settings)) }
                 },
             )
         }
         if (connection == null) {
-            Hint("Connect your Audiobookshelf server to send audiobooks, one MP3 per chapter.", "Connect", actions.settings)
+            Hint(stringResource(R.string.connect_your_audiobookshelf_server_to_send_audiobooks), stringResource(R.string.connect), actions.settings)
             return@Column
         }
         val libraries = books.libraries.items.orEmpty()
-        ListStatus(books.libraries, "No audiobook library on this server") {
+        ListStatus(books.libraries, stringResource(R.string.no_audiobook_library_on_this_server)) {
             books.reset()
             books.start()
         }
@@ -74,18 +76,18 @@ fun BooksScreen(app: ShokzApp, actions: Actions) {
                 }
             }
         }
-        ListStatus(books.page, "No audiobook found") { books.show(books.number, force = true) }
+        ListStatus(books.page, stringResource(R.string.no_audiobook_found)) { books.show(books.number, force = true) }
         LazyColumn(Modifier.weight(1f)) {
             items(books.page.items.orEmpty(), key = { it.id }) { book -> BookLine(app, book) }
         }
         if (books.pages > 1) {
             Row(Modifier.fillMaxWidth(), Arrangement.Center, Alignment.CenterVertically) {
                 IconButton({ books.show(books.number - 1) }, enabled = books.number > 0) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Previous page")
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.previous_page))
                 }
-                Text("Page ${books.number + 1} of ${books.pages}")
+                Text(stringResource(R.string.page_number, books.number + 1, books.pages))
                 IconButton({ books.show(books.number + 1) }, enabled = books.number + 1 < books.pages) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Next page")
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.next_page))
                 }
             }
         }
@@ -120,11 +122,11 @@ fun BookReview(app: ShokzApp, onDismiss: () -> Unit, onSend: () -> Unit) {
     val options = config.books
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Send ${app.books.selection.size} audiobook(s)") },
+        title = { Text(stringResource(R.string.send_audiobooks_count, app.books.selection.size)) },
         text = {
             LazyColumn(Modifier.heightIn(max = 360.dp)) {
                 item {
-                    Text("Each book becomes a folder with one MP3 per chapter.",
+                    Text(stringResource(R.string.each_book_becomes_a_folder_with_one),
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 items(app.books.selection) { book ->
@@ -132,13 +134,16 @@ fun BookReview(app: ShokzApp, onDismiss: () -> Unit, onSend: () -> Unit) {
                         Text(book.title, style = MaterialTheme.typography.titleSmall)
                         val first = runCatching { options.text(1, book.title, book.author) }.getOrElse { it.message.orEmpty() }
                         val next = runCatching { options.text(2, book.title, book.author) }.getOrElse { it.message.orEmpty() }
-                        Text("Chapter 1: " + first.ifEmpty { "no announcement" }, style = MaterialTheme.typography.bodySmall)
-                        Text("Chapter 2: " + next.ifEmpty { "no announcement" }, style = MaterialTheme.typography.bodySmall)
+                        val noAnnouncement = stringResource(R.string.no_announcement)
+                        val firstPreview = first.ifEmpty { noAnnouncement }
+                        val nextPreview = next.ifEmpty { noAnnouncement }
+                        Text(stringResource(R.string.chapter_one_preview, firstPreview), style = MaterialTheme.typography.bodySmall)
+                        Text(stringResource(R.string.chapter_two_preview, nextPreview), style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onSend) { Text("Send") } },
-        dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(onSend) { Text(stringResource(R.string.send)) } },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }

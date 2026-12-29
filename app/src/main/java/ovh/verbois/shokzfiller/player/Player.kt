@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import ovh.verbois.shokzfiller.R
+import ovh.verbois.shokzfiller.data.displayMessage
 
 /** What to listen to: fetched first when it has to be downloaded. */
 class Playable(
@@ -69,7 +71,7 @@ class Player(private val context: Context, private val scope: CoroutineScope) {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    fail(e.message ?: "Could not play this audio")
+                    fail(e.displayMessage(context) ?: context.getString(R.string.could_not_play_this_audio))
                 }
             }
     }
@@ -90,7 +92,7 @@ class Player(private val context: Context, private val scope: CoroutineScope) {
         }
         player.setOnCompletionListener { mutable.update { s -> s.copy(playing = false, position = s.duration) } }
         player.setOnErrorListener { _, _, _ ->
-            fail("Could not play this audio")
+            fail(context.getString(R.string.could_not_play_this_audio))
             true
         }
         player.prepareAsync()

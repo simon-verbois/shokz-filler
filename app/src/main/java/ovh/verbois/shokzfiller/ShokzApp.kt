@@ -24,6 +24,7 @@ import ovh.verbois.shokzfiller.data.ChartCache
 import ovh.verbois.shokzfiller.data.PlaylistCache
 import ovh.verbois.shokzfiller.data.Settings
 import ovh.verbois.shokzfiller.data.SongCache
+import ovh.verbois.shokzfiller.data.displayMessage
 import ovh.verbois.shokzfiller.device.DeviceCopier
 import ovh.verbois.shokzfiller.device.Journal
 import ovh.verbois.shokzfiller.device.SafFolder
@@ -36,6 +37,7 @@ import ovh.verbois.shokzfiller.media.YtDlpEngine
 import ovh.verbois.shokzfiller.player.Player
 import ovh.verbois.shokzfiller.queue.Recipe
 import ovh.verbois.shokzfiller.queue.Transfer
+import ovh.verbois.shokzfiller.queue.TransferHistory
 import ovh.verbois.shokzfiller.queue.TransferQueue
 import ovh.verbois.shokzfiller.search.Regions
 import ovh.verbois.shokzfiller.search.YouTubeMusic
@@ -51,7 +53,7 @@ class ShokzApp : Application() {
     val settings by lazy { Settings(getSharedPreferences("settings", MODE_PRIVATE)) }
     private val tree = MutableStateFlow<Uri?>(null)
     val folderUri = tree.asStateFlow()
-    private val account = MutableStateFlow<Connection?>(null)
+    private val account = MutableStateFlow<Audiobookshelf?>(null)
     val connection = account.asStateFlow()
     private val session = MutableStateFlow<String?>(null)
     /** The YouTube cookies of the signed-in account, or null. */
@@ -62,7 +64,13 @@ class ShokzApp : Application() {
     val engine by lazy { YtDlpEngine(this) { session.value } }
     val journal by lazy { Journal(File(filesDir, "transfers.json")) }
     private val work by lazy { File(cacheDir, "work") }
-    val queue by lazy { TransferQueue(::folder, work, scope, DeviceCopier(journal)) }
+    val queue by lazy {
+        TransferQueue(
+            ::folder, work, scope, DeviceCopier(journal),
+            history = TransferHistory(File(filesDir, "transfer-history.json")),
+            describeError = { it.displayMessage(this) },
+        )
+    }
     val charts by lazy { ChartCache(File(cacheDir, "charts.json")) }
     val playlists by lazy { PlaylistCache(File(filesDir, "playlists.json")) }
     val voices by lazy { VoiceStore(File(noBackupFilesDir, "voices")) }
@@ -82,11 +90,7 @@ class ShokzApp : Application() {
     override fun onCreate() {
         super.onCreate()
         tree.value = settings.value("tree")?.toUri()
-        val server = settings.value("server")
-        val token = settings.value("token")
-        if (server != null && token != null) {
-            account.value = Connection(server, settings.value("user").orEmpty(), token)
-        }
+        account.value = settings.bookConnection()?.let(::bookClient)
         session.value = settings.value("youtube")
         cleanWork()
     }
@@ -123,13 +127,19 @@ class ShokzApp : Application() {
         browser.accountChanged()
     }
 
-    /** Only the token is stored, in the application's private preferences; never the password. */
+    /** Audiobookshelf tokens are stored together in the application's private preferences. */
+    @Synchronized
     fun connect(connection: Connection?) {
-        settings.put("server", connection?.server)
-        settings.put("token", connection?.token)
-        settings.put("user", connection?.username)
-        account.value = connection
+        settings.saveBookConnection(connection)
+        account.value = connection?.let(::bookClient)
         books.reset()
+    }
+
+    private fun bookClient(connection: Connection) = Audiobookshelf(connection, ::saveBookRefresh)
+
+    @Synchronized
+    private fun saveBookRefresh(client: Audiobookshelf, connection: Connection) {
+        if (account.value === client) settings.saveBookConnection(connection)
     }
 
     /** The chart country: the one chosen, else the connection's, else the phone's. */
@@ -144,9 +154,9 @@ class ShokzApp : Application() {
         return Regions.default(java.util.Locale.getDefault().country)
     }
 
-    private fun youtubeChannels() = if (settings.config.value.monoYoutube) 1 else 2
+    private fun sameAudioYoutube() = settings.config.value.sameAudioYoutube
 
-    fun recipe(track: Track): Recipe = engine.recipe(track, ::youtubeChannels)
+    fun recipe(track: Track): Recipe = engine.recipe(track, ::sameAudioYoutube)
 
     /** Folders at the root of the headset that the user may send to. */
     suspend fun deviceFolders(): List<String> =
@@ -161,7 +171,7 @@ class ShokzApp : Application() {
     suspend fun send(tracks: List<Track>, destination: String?) {
         val names =
             withContext(Dispatchers.IO) {
-                val root = folder() ?: throw IOException("Choose the headset folder first")
+                val root = folder() ?: throw IOException(getString(R.string.choose_the_headset_folder_first))
                 root.path(destination, create = false)?.names().orEmpty()
             }
         val first = maxOf(Order.next(names), queue.reserved(destination))
@@ -186,10 +196,10 @@ class ShokzApp : Application() {
         val exporter = BookExport(server, engine.ffmpeg(), speech, File(cacheDir, "work/books"))
         for (listed in books) {
             val book = server.book(listed.id)
-            val transfers = exporter.transfers(book, config.books) { if (settings.config.value.monoBooks) 1 else 2 }
+            val transfers = exporter.transfers(book, config.books) { settings.config.value.sameAudioBooks }
             val folder =
                 withContext(Dispatchers.IO) {
-                    val root = folder() ?: throw IOException("Choose the headset folder first")
+                    val root = folder() ?: throw IOException(getString(R.string.choose_the_headset_folder_first))
                     bookFolder(root, book)
                 }
             queue.add(transfers, folder)
@@ -221,11 +231,11 @@ class ShokzApp : Application() {
                 Transfer(
                     sourceId = "file:$uri",
                     title = stem,
-                    subtitle = "Local file",
+                    subtitle = getString(R.string.local_file),
                     fileName = Naming.sanitize(stem, 220) + ".mp3",
                     recipe =
-                        LocalImport(engine.ffmpeg(), { if (settings.config.value.monoLocal) 1 else 2 }) {
-                            contentResolver.openInputStream(uri) ?: throw IOException("Could not read $name")
+                        LocalImport(engine.ffmpeg(), { settings.config.value.sameAudioLocal }) {
+                            contentResolver.openInputStream(uri) ?: throw IOException(getString(R.string.could_not_read, name))
                         },
                 )
             },
@@ -242,7 +252,7 @@ class ShokzApp : Application() {
     suspend fun resumeCopies(): Int {
         val pending =
             withContext(Dispatchers.IO) {
-                val root = folder() ?: throw IOException("Choose the headset folder first")
+                val root = folder() ?: throw IOException(getString(R.string.choose_the_headset_folder_first))
                 val paths = HashMap<String, String?>()
                 fun visit(folder: ovh.verbois.shokzfiller.device.DeviceFolder, path: String?, depth: Int) {
                     paths[folder.key] = path
@@ -263,7 +273,7 @@ class ShokzApp : Application() {
                     Transfer(
                         sourceId = "resume:${partial.partial}",
                         title = partial.name.removeSuffix(".mp3"),
-                        subtitle = "Interrupted copy",
+                        subtitle = getString(R.string.interrupted_copy),
                         fileName = partial.name,
                         recipe =
                             object : Recipe {

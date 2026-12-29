@@ -7,11 +7,13 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import ovh.verbois.shokzfiller.R
 import ovh.verbois.shokzfiller.ShokzApp
 import ovh.verbois.shokzfiller.books.Audiobookshelf
 import ovh.verbois.shokzfiller.books.BookPage
 import ovh.verbois.shokzfiller.books.Library
 import ovh.verbois.shokzfiller.core.Audiobook
+import ovh.verbois.shokzfiller.data.displayMessage
 import ovh.verbois.shokzfiller.player.Playable
 import ovh.verbois.shokzfiller.player.Source
 
@@ -33,10 +35,12 @@ class Books(private val app: ShokzApp) {
         private set
     private val cache = HashMap<String, BookPage>()
     private var job: Job? = null
+    private var librariesJob: Job? = null
 
-    private val server: Audiobookshelf? get() = app.connection.value?.let(::Audiobookshelf)
+    private val server: Audiobookshelf? get() = app.connection.value
 
     fun reset() {
+        librariesJob?.cancel()
         job?.cancel()
         cache.clear()
         selection.clear()
@@ -51,7 +55,7 @@ class Books(private val app: ShokzApp) {
         val server = server ?: return
         if (libraries.items != null || libraries.loading) return
         libraries = Listing(loading = true)
-        app.scope.launch {
+        librariesJob = app.scope.launch {
             try {
                 val found = server.libraries()
                 libraries = Listing(found)
@@ -59,7 +63,7 @@ class Books(private val app: ShokzApp) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                libraries = Listing(error = e.message ?: "Could not reach Audiobookshelf")
+                libraries = Listing(error = e.displayMessage(app) ?: app.getString(R.string.could_not_reach_audiobookshelf))
             }
         }
     }
@@ -94,7 +98,7 @@ class Books(private val app: ShokzApp) {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    page = Listing(error = e.message ?: "Could not reach Audiobookshelf")
+                    page = Listing(error = e.displayMessage(app) ?: app.getString(R.string.could_not_reach_audiobookshelf))
                 }
             }
     }
@@ -122,11 +126,11 @@ class Books(private val app: ShokzApp) {
             try {
                 app.export(chosen, server)
                 selection.clear()
-                message = "Added to Transfers"
+                message = app.getString(R.string.added_to_transfers)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                message = e.message ?: "The book could not be prepared"
+                message = e.displayMessage(app) ?: app.getString(R.string.the_book_could_not_be_prepared)
             } finally {
                 sending = false
             }
@@ -135,8 +139,8 @@ class Books(private val app: ShokzApp) {
 
     fun playable(book: Audiobook) =
         Playable("book:${book.id}", book.title) {
-            val server = server ?: error("Connect Audiobookshelf first")
-            val source = server.book(book.id).sources.firstOrNull() ?: error("This book has no audio file")
+            val server = server ?: error(app.getString(R.string.connect_audiobookshelf_first))
+            val source = server.book(book.id).sources.firstOrNull() ?: error(app.getString(R.string.this_book_has_no_audio_file))
             val (url, headers) = server.stream(source)
             Source.Content(android.net.Uri.parse(url), headers)
         }

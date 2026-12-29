@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Transfers stay in the history after the app closes. The Transfers menu can clear finished entries.
+- The interface follows the phone's language and supports English, French, Dutch, German, and Spanish. Settings include short descriptions.
+- **Same sound on both sides** mixes the channels with headroom and exports stereo MP3s for YouTube Music, Audiobookshelf, and local files.
+- Audiobookshelf renews expired access tokens automatically. Sign in once after updating to enable renewal, then use **Test connection** in Audiobookshelf settings to check the saved session.
+
 - The project now has a website with screenshots, in five languages, and a fuller guide.
 
 ## 2026.53.1 - 2026-12-28

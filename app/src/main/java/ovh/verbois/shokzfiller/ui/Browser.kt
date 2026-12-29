@@ -9,6 +9,7 @@ import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import ovh.verbois.shokzfiller.R
 import ovh.verbois.shokzfiller.ShokzApp
 import ovh.verbois.shokzfiller.core.Track
 import ovh.verbois.shokzfiller.player.Playable
@@ -18,11 +19,11 @@ import ovh.verbois.shokzfiller.search.Playlist
 /** A list being loaded or shown. */
 data class Listing<T>(val items: List<T>? = null, val loading: Boolean = false, val error: String = "")
 
-enum class Sort(val label: String) {
-    Original("Original order"),
-    Title("Title"),
-    Artist("Artist"),
-    Duration("Duration"),
+enum class Sort(val label: Int) {
+    Original(R.string.original_order),
+    Title(R.string.title),
+    Artist(R.string.artist),
+    Duration(R.string.duration),
 }
 
 fun List<Track>.sortedFor(sort: Sort, filter: String): List<Track> {
@@ -110,7 +111,7 @@ class Browser(private val app: ShokzApp) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            set(Listing(fallback, error = e.message ?: "Could not reach YouTube Music"))
+            set(Listing(fallback, error = e.message ?: app.getString(R.string.could_not_reach_youtube_music)))
         }
     }
 
@@ -206,7 +207,7 @@ class Browser(private val app: ShokzApp) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                message = e.message ?: "Could not load this playlist"
+                message = e.message ?: app.getString(R.string.could_not_load_this_playlist)
             } finally {
                 expanding.remove(playlist.id)
             }

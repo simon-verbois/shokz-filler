@@ -6,15 +6,27 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import org.json.JSONException
 import org.json.JSONObject
+import ovh.verbois.shokzfiller.R
 import ovh.verbois.shokzfiller.core.AudioSource
 import ovh.verbois.shokzfiller.core.Audiobook
 import ovh.verbois.shokzfiller.core.Audiobooks
+import ovh.verbois.shokzfiller.data.LocalizedArgumentException
+import ovh.verbois.shokzfiller.data.LocalizedIOException
 
-data class Connection(val server: String, val username: String, val token: String)
+class Connection(
+    val server: String,
+    val username: String,
+    val token: String,
+    val refreshToken: String? = null,
+)
 
 data class Library(val id: String, val name: String)
 
@@ -35,7 +47,15 @@ interface BookServer {
 }
 
 /** Read-only Audiobookshelf API. Secrets never enter URLs or error messages. */
-class Audiobookshelf(val connection: Connection) : BookServer {
+class Audiobookshelf(
+    connection: Connection,
+    private val saveRefresh: (Audiobookshelf, Connection) -> Unit = { _, _ -> },
+) : BookServer {
+    val server = connection.server
+    val username = connection.username
+    @Volatile private var session = connection
+    private val refreshLock = Mutex()
+
     override suspend fun libraries(): List<Library> {
         val list = json("/api/libraries").getJSONArray("libraries")
         return (0 until list.length())
@@ -73,7 +93,7 @@ class Audiobookshelf(val connection: Connection) : BookServer {
 
     /** Address and headers that read one source file, for playback. */
     fun stream(source: AudioSource): Pair<String, Map<String, String>> =
-        url(source.path) to mapOf("Authorization" to "Bearer ${connection.token}")
+        url(source.path) to mapOf("Authorization" to "Bearer ${session.token}")
 
     override suspend fun book(id: String): Audiobook =
         Audiobooks.parse(json("/api/items/${encode(id)}?expanded=1"))
@@ -81,13 +101,12 @@ class Audiobookshelf(val connection: Connection) : BookServer {
     override suspend fun download(source: AudioSource, output: File, progress: (Float) -> Unit) =
         withContext(Dispatchers.IO) {
             val partial = File(output.path + ".part")
-            val request = open(url(source.path), connection.token)
+            val request = authorized(url(source.path))
             try {
-                check(request)
                 val expected = source.size.takeIf { it > 0 } ?: request.contentLengthLong
                 output.parentFile?.mkdirs()
                 if (expected > 0 && (output.parentFile?.usableSpace ?: Long.MAX_VALUE) < expected) {
-                    throw IOException("Not enough free space on the phone")
+                    throw LocalizedIOException(R.string.audiobookshelf_storage_full, "Not enough free space on the phone")
                 }
                 var copied = 0L
                 request.inputStream.use { input ->
@@ -104,9 +123,9 @@ class Audiobookshelf(val connection: Connection) : BookServer {
                     }
                 }
                 if (copied == 0L || (source.size > 0 && copied != source.size)) {
-                    throw IOException("The audiobook download is incomplete")
+                    throw LocalizedIOException(R.string.audiobookshelf_download_incomplete, "The audiobook download is incomplete")
                 }
-                if (!partial.renameTo(output)) throw IOException("Could not store the download")
+                if (!partial.renameTo(output)) throw LocalizedIOException(R.string.audiobookshelf_download_save_failed, "Could not store the download")
             } finally {
                 partial.delete()
                 request.disconnect()
@@ -118,32 +137,81 @@ class Audiobookshelf(val connection: Connection) : BookServer {
         require(!path.contains("://") && !path.startsWith("//") && ".." !in path.split('/')) {
             "Unsafe download address"
         }
-        val server = URL(connection.server)
-        val prefix = server.path.trimEnd('/')
+        val base = URL(server)
+        val prefix = base.path.trimEnd('/')
         if (prefix.isNotEmpty() && path.startsWith("$prefix/")) {
-            return "${server.protocol}://${server.authority}$path"
+            return "${base.protocol}://${base.authority}$path"
         }
-        return connection.server + "/" + path.trimStart('/')
+        return server + "/" + path.trimStart('/')
     }
 
     private suspend fun json(path: String): JSONObject =
-        runInterruptible(Dispatchers.IO) {
-            val request = open(connection.server + path, connection.token)
+        withContext(Dispatchers.IO) {
+            val request = authorized(server + path)
             try {
-                check(request)
-                JSONObject(request.inputStream.bufferedReader().use { it.readText() })
+                readJson(request)
             } finally {
                 request.disconnect()
             }
         }
 
+    private suspend fun authorized(address: String): HttpURLConnection {
+        val original = session
+        val request = open(address, original.token)
+        try {
+            if (request.responseCode != 401 || original.refreshToken == null) {
+                check(request)
+                return request
+            }
+        } catch (e: Exception) {
+            request.disconnect()
+            throw e
+        }
+        request.disconnect()
+
+        val updated = refreshLock.withLock {
+            currentCoroutineContext().ensureActive()
+            if (session === original) {
+                val renewed = refresh(original.refreshToken)
+                saveRefresh(this, renewed)
+                session = renewed
+            }
+            session
+        }
+        currentCoroutineContext().ensureActive()
+        val retry = open(address, updated.token)
+        try {
+            check(retry)
+            return retry
+        } catch (e: Exception) {
+            retry.disconnect()
+            throw e
+        }
+    }
+
+    private fun refresh(token: String): Connection {
+        val request = open("$server/auth/refresh", null)
+        try {
+            request.requestMethod = "POST"
+            request.setRequestProperty("x-refresh-token", token)
+            check(request)
+            val user = readJson(request).optJSONObject("user")
+                ?: throw LocalizedIOException(R.string.audiobookshelf_invalid_refresh, "Invalid Audiobookshelf refresh response")
+            val access = user.token("accessToken") ?: throw LocalizedIOException(R.string.audiobookshelf_invalid_refresh, "Invalid Audiobookshelf refresh response")
+            val refresh = user.token("refreshToken") ?: throw LocalizedIOException(R.string.audiobookshelf_invalid_refresh, "Invalid Audiobookshelf refresh response")
+            return Connection(server, username, access, refresh)
+        } finally {
+            request.disconnect()
+        }
+    }
+
     companion object {
         fun serverUrl(value: String): String {
             val text = value.trim().trimEnd('/')
             val url = runCatching { URL(if ("://" in text) text else "https://$text") }.getOrNull()
-            require(url != null && url.protocol in setOf("http", "https") && url.host.isNotEmpty() &&
-                url.userInfo == null && url.query == null && url.ref == null) {
-                "Enter a server address like https://books.example.org"
+            if (url == null || url.protocol !in setOf("http", "https") || url.host.isEmpty() ||
+                url.userInfo != null || url.query != null || url.ref != null) {
+                throw LocalizedArgumentException(R.string.audiobookshelf_invalid_server, "Enter a valid server address")
             }
             return url.toString()
         }
@@ -151,26 +219,40 @@ class Audiobookshelf(val connection: Connection) : BookServer {
         suspend fun login(server: String, username: String, password: String): Connection =
             runInterruptible(Dispatchers.IO) {
                 val address = serverUrl(server)
-                require(username.isNotBlank() && password.isNotEmpty()) { "Enter the username and password" }
+                if (username.isBlank() || password.isEmpty()) {
+                    throw LocalizedIOException(R.string.audiobookshelf_login_required_fields, "Enter the username and password")
+                }
                 val request = open("$address/login", null)
                 try {
+                    request.requestMethod = "POST"
                     request.doOutput = true
+                    request.setRequestProperty("x-return-tokens", "true")
                     request.setRequestProperty("Content-Type", "application/json")
                     val body = JSONObject().put("username", username).put("password", password)
                     request.outputStream.use { it.write(body.toString().toByteArray()) }
                     check(request)
-                    val data = JSONObject(request.inputStream.bufferedReader().use { it.readText() })
-                    val user = data.getJSONObject("user")
-                    val token = user.optString("token").ifEmpty { user.optString("accessToken") }
-                    if (token.isEmpty()) throw IOException("Invalid Audiobookshelf login response")
+                    val user = readJson(request).optJSONObject("user")
+                        ?: throw LocalizedIOException(R.string.audiobookshelf_invalid_login, "Invalid Audiobookshelf login response")
+                    val token = user.token("accessToken") ?: user.token("token")
+                        ?: throw LocalizedIOException(R.string.audiobookshelf_invalid_login, "Invalid Audiobookshelf login response")
                     if (user.optJSONObject("permissions")?.optBoolean("download") == false) {
-                        throw IOException("This account is not allowed to download")
+                        throw LocalizedIOException(R.string.audiobookshelf_no_download_permission, "This account is not allowed to download")
                     }
-                    Connection(address, username, token)
+                    Connection(address, username, token, user.token("refreshToken"))
                 } finally {
                     request.disconnect()
                 }
             }
+
+        private fun readJson(request: HttpURLConnection): JSONObject =
+            try {
+                JSONObject(request.inputStream.bufferedReader().use { it.readText() })
+            } catch (_: JSONException) {
+                throw LocalizedIOException(R.string.audiobookshelf_invalid_response, "Audiobookshelf returned an invalid response")
+            }
+
+        private fun JSONObject.token(name: String): String? =
+            (opt(name) as? String)?.takeIf { it.isNotBlank() }
 
         private fun open(url: String, token: String?): HttpURLConnection {
             val request = URL(url).openConnection() as HttpURLConnection
@@ -185,9 +267,10 @@ class Audiobookshelf(val connection: Connection) : BookServer {
         private fun check(request: HttpURLConnection) {
             when (val status = request.responseCode) {
                 in 200..299 -> return
-                401, 403 -> throw IOException("Audiobookshelf rejected the credentials; sign in again")
-                404 -> throw IOException("Not found on the Audiobookshelf server")
-                else -> throw IOException("Audiobookshelf answered HTTP $status")
+                401 -> throw LocalizedIOException(R.string.audiobookshelf_sign_in_again, "Audiobookshelf rejected the credentials; sign in again")
+                403 -> throw LocalizedIOException(R.string.audiobookshelf_access_denied, "Audiobookshelf denied access to this resource")
+                404 -> throw LocalizedIOException(R.string.audiobookshelf_not_found, "Not found on the Audiobookshelf server")
+                else -> throw LocalizedIOException(R.string.audiobookshelf_http_status, "Audiobookshelf answered HTTP $status", status)
             }
         }
 

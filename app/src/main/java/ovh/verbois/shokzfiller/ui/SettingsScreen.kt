@@ -48,7 +48,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,12 +60,14 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import ovh.verbois.shokzfiller.BuildConfig
+import ovh.verbois.shokzfiller.R
 import ovh.verbois.shokzfiller.ShokzApp
 import ovh.verbois.shokzfiller.books.Audiobookshelf
 import ovh.verbois.shokzfiller.core.BookOptions
 import ovh.verbois.shokzfiller.core.Voice
 import ovh.verbois.shokzfiller.core.Voices
 import ovh.verbois.shokzfiller.data.Config
+import ovh.verbois.shokzfiller.data.displayMessage
 import ovh.verbois.shokzfiller.player.Playable
 import ovh.verbois.shokzfiller.player.Source
 import ovh.verbois.shokzfiller.search.Regions
@@ -72,13 +76,13 @@ import ovh.verbois.shokzfiller.update.UpdateStage
 const val SUPPORT_URL = "https://buymeacoffee.com/simonverbois"
 
 /** One sub-page of the settings each. */
-private enum class Part(val title: String) {
-    YouTube("YouTube Music"),
-    Books("Audiobookshelf"),
-    LocalFiles("Local MP3 files"),
-    Updates("Updates"),
-    Help("Help"),
-    About("About"),
+private enum class Part(val title: Int, val description: Int) {
+    YouTube(R.string.youtube_music, R.string.settings_music_description),
+    Books(R.string.audiobookshelf, R.string.settings_books_description),
+    LocalFiles(R.string.local_mp3_files, R.string.settings_local_description),
+    Updates(R.string.updates, R.string.settings_updates_description),
+    Help(R.string.help, R.string.guided_tour_youtube_engine),
+    About(R.string.about, R.string.what_new_support),
 }
 
 @Composable
@@ -112,15 +116,15 @@ fun SettingsScreen(app: ShokzApp, actions: Actions, onClose: () -> Unit) {
         topBar = {
             TopAppBar(
                 navigationIcon = {
-                    IconButton(back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
+                    IconButton(back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
                 },
                 title = {
-                    Text(part?.title?.takeUnless { twoPane } ?: "Settings", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(if (twoPane) R.string.settings else part?.title ?: R.string.settings), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 },
                 actions = {
                     if (changed) {
-                        TextButton({ draft = saved }) { Text("Discard") }
-                        TextButton({ save() }) { Text("Save") }
+                        TextButton({ draft = saved }) { Text(stringResource(R.string.discard)) }
+                        TextButton({ save() }) { Text(stringResource(R.string.save)) }
                     }
                 },
             )
@@ -134,22 +138,26 @@ fun SettingsScreen(app: ShokzApp, actions: Actions, onClose: () -> Unit) {
                     when (open) {
                         Part.YouTube -> YouTubeSection(app, actions, draft) { draft = it }
                         Part.Books -> {
-                            Heading("Server")
+                            Heading(stringResource(R.string.server))
+                            Caption(stringResource(R.string.connect_your_audiobookshelf_server_to_browse_and))
                             AccountSection(app)
                             HorizontalDivider()
-                            Heading("Audio")
-                            Toggle("Convert to mono", draft.monoBooks) { draft = draft.copy(monoBooks = it) }
+                            Heading(stringResource(R.string.audio))
+                            Toggle(stringResource(R.string.same_sound_on_both_sides), draft.sameAudioBooks) { draft = draft.copy(sameAudioBooks = it) }
+                            Caption(stringResource(R.string.mix_the_left_and_right_channels_so))
                             HorizontalDivider()
-                            Heading("Chapter announcements")
+                            Heading(stringResource(R.string.chapter_announcements))
+                            Caption(stringResource(R.string.add_a_spoken_introduction_before_each_exported))
                             Announcements(app, draft) { draft = it }
                         }
                         Part.LocalFiles -> {
-                            Toggle("Convert to mono", draft.monoLocal) { draft = draft.copy(monoLocal = it) }
-                            Caption("Applies to new conversions once saved; off keeps stereo.")
+                            Toggle(stringResource(R.string.same_sound_on_both_sides), draft.sameAudioLocal) { draft = draft.copy(sameAudioLocal = it) }
+                            Caption(stringResource(R.string.mix_the_left_and_right_channels_of))
                         }
                         Part.Updates -> Updates(app, actions, draft) { draft = it }
                         Part.Help -> {
-                            OutlinedButton(actions.tour, Modifier.fillMaxWidth()) { Text("Guided tour") }
+                            Caption(stringResource(R.string.review_how_to_connect_your_headset_find))
+                            OutlinedButton(actions.tour, Modifier.fillMaxWidth()) { Text(stringResource(R.string.guided_tour)) }
                             Engine(app)
                         }
                         Part.About -> About()
@@ -183,19 +191,19 @@ fun SettingsScreen(app: ShokzApp, actions: Actions, onClose: () -> Unit) {
     if (leaving) {
         AlertDialog(
             onDismissRequest = { leaving = false },
-            title = { Text("Save your changes?") },
+            title = { Text(stringResource(R.string.save_your_changes)) },
             confirmButton = {
                 TextButton({
                     leaving = false
                     if (save()) onClose()
-                }) { Text("Save") }
+                }) { Text(stringResource(R.string.save)) }
             },
             dismissButton = {
                 TextButton({
                     leaving = false
                     draft = saved
                     onClose()
-                }) { Text("Discard") }
+                }) { Text(stringResource(R.string.discard)) }
             },
         )
     }
@@ -206,13 +214,17 @@ fun SettingsScreen(app: ShokzApp, actions: Actions, onClose: () -> Unit) {
 private fun Index(app: ShokzApp, draft: Config, shown: Part?, open: (Part) -> Unit) {
     val cookies by app.youtubeCookies.collectAsState()
     val connection by app.connection.collectAsState()
-    fun mono(value: Boolean) = if (value) "Mono" else "Stereo"
 
     @Composable
-    fun row(part: Part, summary: String) =
+    fun row(part: Part, summary: String? = null) =
         ListItem(
-            headlineContent = { Text(part.title) },
-            supportingContent = { Text(summary, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            headlineContent = { Text(stringResource(part.title)) },
+            supportingContent = {
+                Column {
+                    Text(stringResource(part.description))
+                    summary?.let { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                }
+            },
             trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
             modifier = Modifier.clickable { open(part) },
             colors =
@@ -223,14 +235,14 @@ private fun Index(app: ShokzApp, draft: Config, shown: Part?, open: (Part) -> Un
         )
 
     Column(Modifier.tourTarget("accounts")) {
-        row(Part.YouTube, if (cookies == null) "Not connected" else "Connected")
-        row(Part.Books, connection?.let { "Connected as ${it.username}" } ?: "Not connected")
+        row(Part.YouTube, if (cookies == null) stringResource(R.string.not_connected) else stringResource(R.string.connected))
+        row(Part.Books, connection?.let { stringResource(R.string.connected_as, it.username) } ?: stringResource(R.string.not_connected))
     }
-    row(Part.LocalFiles, mono(draft.monoLocal))
+    row(Part.LocalFiles, if (draft.sameAudioLocal) stringResource(R.string.same_sound_on_both_sides) else stringResource(R.string.stereo))
     HorizontalDivider()
-    row(Part.Updates, "Version ${BuildConfig.VERSION_NAME}")
-    row(Part.Help, "Guided tour, YouTube engine")
-    row(Part.About, "What's new, support")
+    row(Part.Updates, stringResource(R.string.version_number, BuildConfig.VERSION_NAME))
+    row(Part.Help)
+    row(Part.About)
 }
 
 @Composable
@@ -267,31 +279,44 @@ private fun <T> Choice(label: String, current: T, options: List<T>, name: (T) ->
 
 @Composable
 private fun YouTubeSection(app: ShokzApp, actions: Actions, draft: Config, onChange: (Config) -> Unit) {
+    val resources = LocalResources.current
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     val cookies by app.youtubeCookies.collectAsState()
     if (cookies == null) {
-        Caption("Connect to see My playlists. Google's own sign-in page opens; only the YouTube session is kept.")
-        Button(actions.signIn, Modifier.fillMaxWidth()) { Text("Connect YouTube Music") }
+        Caption(resources.getString(R.string.connect_to_see_my_playlists_google_own))
+        Button(actions.signIn, Modifier.fillMaxWidth()) { Text(resources.getString(R.string.connect_youtube_music)) }
     } else {
-        Text("Connected")
-        OutlinedButton(app::signOut, Modifier.fillMaxWidth()) { Text("Disconnect") }
+        Text(resources.getString(R.string.connected))
+        OutlinedButton(app::signOut, Modifier.fillMaxWidth()) { Text(resources.getString(R.string.disconnect)) }
     }
+    Caption(resources.getString(R.string.choose_the_country_used_for_the_local))
     Choice(
-        "Chart region",
+        resources.getString(R.string.chart_region),
         draft.region,
         listOf("") + Regions.all,
-        { if (it.isEmpty()) "Automatic (detected from your connection)" else Regions.name(it) },
+        {
+            when (it) {
+                "" -> resources.getString(R.string.automatic_detected_from_your_connection)
+                Regions.GLOBAL -> resources.getString(R.string.global)
+                else -> Regions.name(it, locale)
+            }
+        },
     ) { onChange(draft.copy(region = it)) }
-    Toggle("Convert to mono", draft.monoYoutube) { onChange(draft.copy(monoYoutube = it)) }
+    Toggle(resources.getString(R.string.same_sound_on_both_sides), draft.sameAudioYoutube) { onChange(draft.copy(sameAudioYoutube = it)) }
+    Caption(resources.getString(R.string.mix_the_left_and_right_channels_so))
 }
 
 @Composable
 private fun AccountSection(app: ShokzApp) {
+    val context = LocalContext.current
+    val resources = LocalResources.current
     val connection by app.connection.collectAsState()
     val scope = rememberCoroutineScope()
     connection?.let {
-        Text("Connected as ${it.username}")
+        Text(resources.getString(R.string.signed_in_as, it.username))
         Caption(it.server)
-        OutlinedButton({ app.connect(null) }, Modifier.fillMaxWidth()) { Text("Forget this server") }
+        TestBookConnection(it)
+        OutlinedButton({ app.connect(null) }, Modifier.fillMaxWidth()) { Text(resources.getString(R.string.forget_this_server)) }
         return
     }
     var server by rememberSaveable { mutableStateOf("") }
@@ -299,10 +324,10 @@ private fun AccountSection(app: ShokzApp) {
     var password by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
-    OutlinedTextField(server, { server = it }, Modifier.fillMaxWidth(), label = { Text("Server address") },
+    OutlinedTextField(server, { server = it }, Modifier.fillMaxWidth(), label = { Text(resources.getString(R.string.server_address)) },
         singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
-    OutlinedTextField(user, { user = it }, Modifier.fillMaxWidth(), label = { Text("Username") }, singleLine = true)
-    OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(), label = { Text("Password") },
+    OutlinedTextField(user, { user = it }, Modifier.fillMaxWidth(), label = { Text(resources.getString(R.string.username)) }, singleLine = true)
+    OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(), label = { Text(resources.getString(R.string.password)) },
         singleLine = true, visualTransformation = PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
     if (message.isNotEmpty()) Text(message, color = MaterialTheme.colorScheme.error)
@@ -316,7 +341,7 @@ private fun AccountSection(app: ShokzApp) {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    message = e.message ?: "Could not connect"
+                    message = e.displayMessage(context) ?: resources.getString(R.string.could_not_connect)
                 } finally {
                     busy = false
                 }
@@ -324,64 +349,104 @@ private fun AccountSection(app: ShokzApp) {
         },
         Modifier.fillMaxWidth(),
         enabled = !busy,
-    ) { Text(if (busy) "Connecting…" else "Connect") }
+    ) { Text(if (busy) resources.getString(R.string.connecting) else resources.getString(R.string.connect)) }
+}
+
+@Composable
+private fun TestBookConnection(connection: Audiobookshelf) {
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
+    var testing by remember(connection) { mutableStateOf(false) }
+    var result by remember(connection) { mutableStateOf<String?>(null) }
+    var error by remember(connection) { mutableStateOf<String?>(null) }
+    OutlinedButton(
+        {
+            testing = true
+            result = null
+            error = null
+            scope.launch {
+                try {
+                    result = if (connection.libraries().isEmpty()) {
+                        resources.getString(R.string.connection_works_but_this_account_has_no)
+                    } else {
+                        resources.getString(R.string.connection_works_audiobook_libraries_are_accessible)
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    error = e.displayMessage(context) ?: resources.getString(R.string.could_not_reach_audiobookshelf)
+                } finally {
+                    testing = false
+                }
+            }
+        },
+        Modifier.fillMaxWidth(),
+        enabled = !testing,
+    ) { Text(if (testing) resources.getString(R.string.testing) else resources.getString(R.string.test_connection)) }
+    result?.let { Caption(it) }
+    error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 }
 
 @Composable
 private fun Announcements(app: ShokzApp, draft: Config, onChange: (Config) -> Unit) {
+    val context = LocalContext.current
+    val resources = LocalResources.current
     val books = draft.books
     fun set(value: BookOptions) = onChange(draft.copy(books = value))
-    Toggle("Announce the book before chapter 1", books.announce) { set(books.copy(announce = it)) }
+    Toggle(resources.getString(R.string.announce_the_book_before_chapter_1), books.announce) { set(books.copy(announce = it)) }
     if (books.announce) {
         OutlinedTextField(books.template, { set(books.copy(template = it)) }, Modifier.fillMaxWidth(),
-            label = { Text("First chapter") })
+            label = { Text(resources.getString(R.string.first_chapter)) })
     }
-    Toggle("Announce the following chapters", books.announceChapters) { set(books.copy(announceChapters = it)) }
+    Toggle(resources.getString(R.string.announce_the_following_chapters), books.announceChapters) { set(books.copy(announceChapters = it)) }
     if (books.announceChapters) {
         OutlinedTextField(books.chapterTemplate, { set(books.copy(chapterTemplate = it)) }, Modifier.fillMaxWidth(),
-            label = { Text("Other chapters") })
+            label = { Text(resources.getString(R.string.other_chapters)) })
     }
-    Caption("Variables: " + BookOptions.variables.joinToString(" ") { "$$it" })
-    Choice("Piper voice", Voices.of(books.voice), Voices.all, Voice::label) { set(books.copy(voice = it.code)) }
-    Caption("Speed ${books.rate}%")
+    val variables = BookOptions.variables.joinToString(" ") { "$$it" }
+    Caption(resources.getString(R.string.variables, variables))
+    Choice(resources.getString(R.string.piper_voice), Voices.of(books.voice), Voices.all, Voice::label) { set(books.copy(voice = it.code)) }
+    Caption(resources.getString(R.string.speed_percent, books.rate))
+    Caption(resources.getString(R.string.change_how_quickly_the_chapter_announcements_are))
     Slider(books.rate.toFloat(), { set(books.copy(rate = it.roundToInt())) }, valueRange = 60f..120f)
     val voice = Voices.of(books.voice)
     val progress by app.voices.progress.collectAsState()
     val player by app.player.state.collectAsState()
-    val context = LocalContext.current
     val id = "voice:${voice.code}:${books.rate}"
     OutlinedButton(
         {
             app.player.toggle(
-                Playable(id, "Voice preview — ${voice.label}") { _ ->
+                Playable(id, resources.getString(R.string.voice_preview, voice.label)) { _ ->
                     val output = File(context.cacheDir, "listen/preview.wav").apply { parentFile?.mkdirs() }
                     app.speech.synthesize(voice.sample, voice, books.rate, output)
                     Source.Local(output)
                 })
         },
         Modifier.fillMaxWidth(),
-    ) { Text(if (player.id == id && player.playing) "Pause preview" else "Preview the voice") }
+    ) { Text(if (player.id == id && player.playing) resources.getString(R.string.pause_preview) else resources.getString(R.string.preview_the_voice)) }
     progress?.let { (code, fraction) ->
-        Caption("Downloading ${Voices.of(code).label}…")
+        Caption(resources.getString(R.string.downloading_item, Voices.of(code).label))
         LinearProgressIndicator({ fraction }, Modifier.fillMaxWidth())
     }
     if (player.id == id && player.error.isNotEmpty()) Text(player.error, color = MaterialTheme.colorScheme.error)
     if (!app.voices.installed(voice) && progress == null) {
-        Caption("The voice (about 65 MB) is downloaded the first time you use it, then works offline.")
+        Caption(resources.getString(R.string.the_voice_about_65_mb_is_downloaded))
     }
 }
 
 @Composable
 private fun Updates(app: ShokzApp, actions: Actions, draft: Config, onChange: (Config) -> Unit) {
     val state by app.updates.state.collectAsState()
-    Text("Version ${BuildConfig.VERSION_NAME}")
-    Toggle("Check for updates at startup", draft.checkUpdates) { onChange(draft.copy(checkUpdates = it)) }
+    Text(stringResource(R.string.version_number, BuildConfig.VERSION_NAME))
+    Toggle(stringResource(R.string.check_for_updates_at_startup), draft.checkUpdates) { onChange(draft.copy(checkUpdates = it)) }
+    Caption(stringResource(R.string.check_for_a_new_app_version_when))
     UpdateStatus(app, actions)
     OutlinedButton(
         { app.updates.check() },
         Modifier.fillMaxWidth(),
         enabled = state.stage != UpdateStage.Checking && state.stage != UpdateStage.Downloading,
-    ) { Text("Check now") }
+    ) { Text(stringResource(R.string.check_now)) }
 }
 
 @Composable
@@ -390,22 +455,22 @@ fun UpdateStatus(app: ShokzApp, actions: Actions) {
     when (state.stage) {
         UpdateStage.Idle -> Unit
         UpdateStage.Checking -> LinearProgressIndicator(Modifier.fillMaxWidth())
-        UpdateStage.UpToDate -> Text("You have the latest version.")
+        UpdateStage.UpToDate -> Text(stringResource(R.string.you_have_the_latest_version))
         UpdateStage.Downloading -> {
-            Text("Downloading ${state.release?.version}…")
+            Text(stringResource(R.string.downloading_item, state.release?.version.orEmpty()))
             LinearProgressIndicator({ state.progress }, Modifier.fillMaxWidth())
-            TextButton({ app.updates.cancel() }) { Text("Cancel") }
+            TextButton({ app.updates.cancel() }) { Text(stringResource(R.string.cancel)) }
         }
-        UpdateStage.Installing -> Text("Installing ${state.release?.version}…")
+        UpdateStage.Installing -> Text(stringResource(R.string.installing, state.release?.version.orEmpty()))
         UpdateStage.Available, UpdateStage.Failed -> {
             if (state.message.isNotEmpty()) Text(state.message, color = MaterialTheme.colorScheme.error)
             state.release?.let { release ->
-                Text("Version ${release.version} is available.")
+                Text(stringResource(R.string.version_is_available, release.version))
                 if (release.notes.isNotBlank()) Caption(release.notes.take(1500))
                 if (release.installable) {
-                    Button(actions.install, Modifier.fillMaxWidth()) { Text("Install") }
+                    Button(actions.install, Modifier.fillMaxWidth()) { Text(stringResource(R.string.install)) }
                 } else {
-                    Caption("This release has no build for this phone.")
+                    Caption(stringResource(R.string.this_release_has_no_build_for_this))
                 }
             }
         }
@@ -414,28 +479,29 @@ fun UpdateStatus(app: ShokzApp, actions: Actions) {
 
 @Composable
 private fun Engine(app: ShokzApp) {
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var message by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
-    Caption("If downloads start failing, update the YouTube engine (yt-dlp ${BuildConfig.YTDLP_VERSION} is built in).")
+    Caption(resources.getString(R.string.if_downloads_start_failing_update_the_youtube, BuildConfig.YTDLP_VERSION))
     OutlinedButton(
         {
             busy = true
             scope.launch {
                 message =
                     try {
-                        "yt-dlp ${app.engine.update()} is ready"
+                        resources.getString(R.string.yt_dlp_is_ready, app.engine.update())
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        "Update failed: check your connection"
+                        resources.getString(R.string.update_failed_check_your_connection)
                     }
                 busy = false
             }
         },
         Modifier.fillMaxWidth(),
         enabled = !busy,
-    ) { Text(if (busy) "Updating…" else "Update engine") }
+    ) { Text(if (busy) resources.getString(R.string.updating) else resources.getString(R.string.update_engine)) }
     if (message.isNotEmpty()) Caption(message)
 }
 
@@ -447,13 +513,13 @@ private fun About() {
     OutlinedButton(
         { changelog = context.assets.open("CHANGELOG.md").bufferedReader().readText() },
         Modifier.fillMaxWidth(),
-    ) { Text("What's new") }
-    Button({ browser.openUri(SUPPORT_URL) }, Modifier.fillMaxWidth()) { Text("☕ Buy Me a Coffee") }
-    Caption("Shokz Filler is free software (GPL-3.0). It includes yt-dlp, ffmpeg, QuickJS, Python and sherpa-onnx.")
+    ) { Text(stringResource(R.string.what_new)) }
+    Button({ browser.openUri(SUPPORT_URL) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.buy_me_a_coffee)) }
+    Caption(stringResource(R.string.shokz_filler_is_free_software_gpl_3))
     changelog?.let { text ->
         AlertDialog(
             onDismissRequest = { changelog = null },
-            title = { Text("What's new") },
+            title = { Text(stringResource(R.string.what_new)) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     Text(text.lineSequence().filterNot { it.startsWith("# ") }.joinToString("\n") { line ->
@@ -461,7 +527,7 @@ private fun About() {
                     }.trim())
                 }
             },
-            confirmButton = { TextButton({ changelog = null }) { Text("Close") } },
+            confirmButton = { TextButton({ changelog = null }) { Text(stringResource(R.string.close)) } },
         )
     }
 }

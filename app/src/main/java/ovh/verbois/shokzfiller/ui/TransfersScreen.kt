@@ -24,26 +24,27 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import ovh.verbois.shokzfiller.R
 import ovh.verbois.shokzfiller.ShokzApp
 import ovh.verbois.shokzfiller.queue.Item
 import ovh.verbois.shokzfiller.queue.Stage
 
-private val Stage.label: String
+private val Stage.label: Int
     get() =
         when (this) {
-            Stage.Queued -> "Queued"
-            Stage.Downloading -> "Downloading"
-            Stage.Converting -> "Converting"
-            Stage.Waiting -> "Waiting"
-            Stage.Transferring -> "Copying"
-            Stage.Complete -> "Complete"
-            Stage.Skipped -> "Skipped"
-            Stage.Failed -> "Failed"
-            Stage.Cancelled -> "Cancelled"
+            Stage.Queued -> R.string.queued
+            Stage.Downloading -> R.string.downloading
+            Stage.Converting -> R.string.converting
+            Stage.Waiting -> R.string.waiting
+            Stage.Transferring -> R.string.copying
+            Stage.Complete -> R.string.complete
+            Stage.Skipped -> R.string.skipped
+            Stage.Failed -> R.string.failed
+            Stage.Cancelled -> R.string.cancelled
+            Stage.Interrupted -> R.string.interrupted
         }
-
-private val Stage.retryable get() = this == Stage.Failed || this == Stage.Cancelled
 
 @Composable
 fun TransfersScreen(app: ShokzApp, actions: Actions) {
@@ -53,39 +54,39 @@ fun TransfersScreen(app: ShokzApp, actions: Actions) {
     Column(Modifier.fillMaxSize()) {
         if (selected.isNotEmpty()) {
             TopAppBar(
-                navigationIcon = { IconButton({ selected.clear() }) { Icon(Icons.Default.Close, "Cancel selection") } },
-                title = { Text("${selected.size} selected") },
+                navigationIcon = { IconButton({ selected.clear() }) { Icon(Icons.Default.Close, stringResource(R.string.cancel_selection)) } },
+                title = { Text(stringResource(R.string.selected_count, selected.size)) },
                 actions = {
                     TextButton({
                         app.queue.retry(selected.toList())
                         selected.clear()
-                    }) { Text("Retry") }
+                    }, enabled = items.any { it.id in selected && it.retryable }) { Text(stringResource(R.string.retry)) }
                     TextButton({
                         app.queue.cancel(selected.toList())
                         selected.clear()
-                    }) { Text("Cancel") }
+                    }, enabled = items.any { it.id in selected && it.stage.active }) { Text(stringResource(R.string.cancel)) }
                 },
             )
         } else {
             val done = items.count { !it.stage.active }
             TopAppBar(
                 navigationIcon = { Logo() },
-                title = { Title("Transfers", if (items.isEmpty()) "" else "$done of ${items.size} finished") },
+                title = { Title(stringResource(R.string.transfers), if (items.isEmpty()) "" else stringResource(R.string.transfers_finished_count, done, items.size)) },
                 actions = {
                     OverflowMenu(
                         listOf(
-                            MenuItem("Retry all failed", items.any { it.stage.retryable }) {
+                            MenuItem(stringResource(R.string.retry_all_failed), items.any { it.retryable }) {
                                 app.queue.retry(items.map { it.id })
                             },
-                            MenuItem("Cancel all", items.any { it.stage.active }) { app.queue.cancel(items.map { it.id }) },
-                            MenuItem("Clear finished", done > 0, onClick = app.queue::clearFinished),
+                            MenuItem(stringResource(R.string.cancel_all), items.any { it.stage.active }) { app.queue.cancel(items.map { it.id }) },
+                            MenuItem(stringResource(R.string.clear_finished), done > 0, onClick = app.queue::clearFinished),
                         ))
-                    IconButton(actions.settings) { Icon(Icons.Default.Settings, "Settings") }
+                    IconButton(actions.settings) { Icon(Icons.Default.Settings, stringResource(R.string.settings)) }
                 },
             )
         }
         if (items.isEmpty()) {
-            Hint("Songs and books you send appear here. Files already on the headset are never overwritten.")
+            Hint(stringResource(R.string.songs_and_books_you_send_appear_here))
             return@Column
         }
         LazyColumn(Modifier.fillMaxSize()) {
@@ -106,13 +107,13 @@ private fun TransferLine(app: ShokzApp, item: Item, marked: Boolean, mark: () ->
         val where = item.folder?.let { " · $it" }.orEmpty()
         Line(item.title, item.subtitle + where, onClick = mark) {
             if (item.stage.active) {
-                IconButton({ app.queue.cancel(listOf(item.id)) }) { Icon(Icons.Default.Close, "Cancel") }
-            } else if (item.stage.retryable) {
-                IconButton({ app.queue.retry(listOf(item.id)) }) { Icon(Icons.Default.Refresh, "Retry") }
+                IconButton({ app.queue.cancel(listOf(item.id)) }) { Icon(Icons.Default.Close, stringResource(R.string.cancel)) }
+            } else if (item.retryable) {
+                IconButton({ app.queue.retry(listOf(item.id)) }) { Icon(Icons.Default.Refresh, stringResource(R.string.retry)) }
             }
         }
         Text(
-            listOf(item.stage.label, item.message).filter { it.isNotEmpty() }.joinToString(" · "),
+            listOf(stringResource(item.stage.label), item.note?.let { stringResource(it.resource) } ?: item.message).filter { it.isNotEmpty() }.joinToString(" · "),
             Modifier.padding(horizontal = 16.dp),
             style = MaterialTheme.typography.bodySmall,
             color =

@@ -3,6 +3,7 @@ package ovh.verbois.shokzfiller.ui
 import android.text.format.Formatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,7 +27,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -37,21 +37,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import ovh.verbois.shokzfiller.queue.Stage
 import ovh.verbois.shokzfiller.R
 import ovh.verbois.shokzfiller.ShokzApp
 import ovh.verbois.shokzfiller.device.Entry
+import ovh.verbois.shokzfiller.queue.Stage
 
 @Composable
 fun HeadsetScreen(app: ShokzApp, actions: Actions) {
     val files = app.files
     val tree by app.folderUri.collectAsState()
-    val done = remember { app.queue.items.map { list -> list.count { it.stage == Stage.Complete } }.distinctUntilChanged() }
+    val done = remember { app.queue.items.map { list -> list.count { it.stage == Stage.Complete && !it.historical } }.distinctUntilChanged() }
     val copied by done.collectAsState(0)
     val context = LocalContext.current
+    val resources = LocalResources.current
+    val headsetRoot = resources.getString(R.string.headset_root)
     var creating by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<Entry?>(null) }
     var deleting by remember { mutableStateOf(false) }
@@ -66,15 +69,15 @@ fun HeadsetScreen(app: ShokzApp, actions: Actions) {
         Column(Modifier.fillMaxSize()) {
             if (selected.isNotEmpty()) {
                 TopAppBar(
-                    navigationIcon = { IconButton({ selected.clear() }) { Icon(Icons.Default.Close, "Cancel selection") } },
-                    title = { Text("${selected.size} selected") },
+                    navigationIcon = { IconButton({ selected.clear() }) { Icon(Icons.Default.Close, resources.getString(R.string.cancel_selection)) } },
+                    title = { Text(resources.getString(R.string.selected_count, selected.size)) },
                     actions = {
                         if (selected.size == 1) {
-                            TextButton({ renaming = entries.firstOrNull { it.name == selected[0] } }) { Text("Rename") }
+                            TextButton({ renaming = entries.firstOrNull { it.name == selected[0] } }) { Text(resources.getString(R.string.rename)) }
                         }
-                        TextButton({ moving = true }) { Text("Move") }
-                        IconButton({ deleting = true }) { Icon(Icons.Default.Delete, "Delete") }
-                        OverflowMenu(listOf(MenuItem("Select all") {
+                        TextButton({ moving = true }) { Text(resources.getString(R.string.move)) }
+                        IconButton({ deleting = true }) { Icon(Icons.Default.Delete, resources.getString(R.string.delete)) }
+                        OverflowMenu(listOf(MenuItem(resources.getString(R.string.select_all)) {
                             selected.clear()
                             selected.addAll(entries.map { it.name })
                         }))
@@ -84,27 +87,27 @@ fun HeadsetScreen(app: ShokzApp, actions: Actions) {
                 TopAppBar(
                     navigationIcon = {
                         if (files.path != null) {
-                            IconButton({ files.up() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
+                            IconButton({ files.up() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, resources.getString(R.string.back)) }
                         } else {
                             Logo()
                         }
                     },
-                    title = { Title(files.path ?: "Headset", files.device?.title.orEmpty()) },
+                    title = { Title(files.path ?: resources.getString(R.string.headset), files.device?.title.orEmpty()) },
                     actions = {
                         if (available && files.path == null) {
-                            Action(R.drawable.ic_new_folder, "New folder") { creating = true }
+                            Action(R.drawable.ic_new_folder, resources.getString(R.string.new_folder)) { creating = true }
                         }
                         OverflowMenu(
                             listOfNotNull(
-                                MenuItem("Choose headset folder", onClick = actions.chooseFolder),
-                                MenuItem("Refresh", onClick = files::refresh),
+                                MenuItem(resources.getString(R.string.choose_headset_folder), onClick = actions.chooseFolder),
+                                MenuItem(resources.getString(R.string.refresh), onClick = files::refresh),
                                 if (files.interrupted > 0) {
-                                    MenuItem("Resume interrupted copies (${files.interrupted})", onClick = files::resume)
+                                    MenuItem(resources.getString(R.string.resume_interrupted_copies, files.interrupted), onClick = files::resume)
                                 } else {
                                     null
                                 },
                             ))
-                        IconButton(actions.settings) { Icon(Icons.Default.Settings, "Settings") }
+                        IconButton(actions.settings) { Icon(Icons.Default.Settings, resources.getString(R.string.settings)) }
                     },
                 )
             }
@@ -112,9 +115,8 @@ fun HeadsetScreen(app: ShokzApp, actions: Actions) {
             if (device == null || !device.available) {
                 Column(Modifier.tourTarget("device")) {
                     Hint(
-                        "Plug your Shokz into the phone in USB mode, then choose it in the file picker.\n" +
-                            "Select the root of the headset and tap “Use this folder”.",
-                        "Choose headset",
+                        resources.getString(R.string.plug_your_shokz_into_the_phone_in),
+                        resources.getString(R.string.choose_headset),
                         actions.chooseFolder,
                     )
                 }
@@ -127,19 +129,19 @@ fun HeadsetScreen(app: ShokzApp, actions: Actions) {
                         LinearProgressIndicator(
                             { 1f - device.free.toFloat() / device.total }, Modifier.fillMaxWidth().padding(vertical = 8.dp))
                         Text(
-                            "${Formatter.formatShortFileSize(context, device.free)} free of " +
-                                Formatter.formatShortFileSize(context, device.total),
+                            resources.getString(R.string.free_space, Formatter.formatShortFileSize(context, device.free),
+                                Formatter.formatShortFileSize(context, device.total)),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
                     if (!device.removable) {
-                        Text("This folder is not on removable storage.", color = MaterialTheme.colorScheme.error,
+                        Text(resources.getString(R.string.this_folder_is_not_on_removable_storage), color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
             if (files.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            ListStatus(files.entries, "No MP3 here yet", files::refresh)
+            ListStatus(files.entries, resources.getString(R.string.no_mp3_here_yet), files::refresh)
             LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 88.dp)) {
                 items(entries, key = { it.name }) { entry ->
                     val marked = entry.name in selected
@@ -148,13 +150,13 @@ fun HeadsetScreen(app: ShokzApp, actions: Actions) {
                     }
                     Line(
                         if (entry.isFolder) entry.name else entry.name.removeSuffix(".mp3"),
-                        if (entry.isFolder) "Folder" else Formatter.formatShortFileSize(context, entry.size),
+                        if (entry.isFolder) resources.getString(R.string.folder) else Formatter.formatShortFileSize(context, entry.size),
                         Modifier.background(
                             if (marked) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface),
                         onClick = { if (selected.isEmpty() && entry.isFolder) files.open(entry.name) else mark() },
                         leading = {
                             if (entry.isFolder) {
-                                IconButton({ files.open(entry.name) }) { Glyph(R.drawable.ic_folder, "Open folder") }
+                                IconButton({ files.open(entry.name) }) { Glyph(R.drawable.ic_folder, resources.getString(R.string.open_folder)) }
                             } else {
                                 PlayButton(app, files.playable(entry.name))
                             }
@@ -170,19 +172,19 @@ fun HeadsetScreen(app: ShokzApp, actions: Actions) {
                 onClick = { actions.importFiles(files.path) },
                 modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).tourTarget("addmp3"),
                 icon = { Icon(Icons.Default.Add, null) },
-                text = { Text("Add MP3") },
+                text = { Text(resources.getString(R.string.add_mp3)) },
             )
         }
     }
 
     if (creating) {
-        NameDialog("New folder", "", "Create", { creating = false }) {
+        NameDialog(resources.getString(R.string.new_folder), "", resources.getString(R.string.create), { creating = false }) {
             creating = false
             files.newFolder(it)
         }
     }
     renaming?.let { entry ->
-        NameDialog("Rename", entry.name.removeSuffix(".mp3"), "Rename", { renaming = null }) {
+        NameDialog(resources.getString(R.string.rename), entry.name.removeSuffix(".mp3"), resources.getString(R.string.rename), { renaming = null }) {
             renaming = null
             files.rename(entry, it)
         }
@@ -190,11 +192,11 @@ fun HeadsetScreen(app: ShokzApp, actions: Actions) {
     if (deleting) {
         val folders = entries.count { it.name in selected && it.isFolder }
         ConfirmDialog(
-            "Delete ${selected.size} item(s)?",
+            resources.getString(R.string.delete_items_count, selected.size),
             selected.take(5).joinToString("\n") + (if (selected.size > 5) "\n…" else "") +
-                (if (folders > 0) "\n\nFolders are deleted with everything inside." else "") +
-                "\n\nThis cannot be undone.",
-            "Delete",
+                (if (folders > 0) "\n\n" + resources.getString(R.string.delete_folders_warning) else "") +
+                "\n\n" + resources.getString(R.string.delete_permanent_warning),
+            resources.getString(R.string.delete),
             { deleting = false },
         ) {
             deleting = false
@@ -206,25 +208,30 @@ fun HeadsetScreen(app: ShokzApp, actions: Actions) {
         LaunchedEffect(Unit) { folders = runCatching { app.deviceFolders() }.getOrDefault(emptyList()) }
         AlertDialog(
             onDismissRequest = { moving = false },
-            title = { Text("Move to") },
+            title = { Text(resources.getString(R.string.move_to)) },
             text = {
                 LazyColumn {
-                    val targets =
-                        (listOfNotNull("Headset root".takeIf { files.path != null }) +
-                            folders.filter { it != files.path && it !in selected })
-                    items(targets) { name ->
+                    if (files.path != null) {
+                        item {
+                            Text(headsetRoot, Modifier.fillMaxWidth().clickable {
+                                moving = false
+                                files.move(selected.toList(), null)
+                            }.padding(vertical = 12.dp))
+                        }
+                    }
+                    items(folders.filter { it != files.path && it !in selected }) { name ->
                         Text(
                             name,
                             Modifier.fillMaxWidth().clickable {
                                 moving = false
-                                files.move(selected.toList(), name.takeUnless { it == "Headset root" && files.path != null })
+                                files.move(selected.toList(), name)
                             }.padding(vertical = 12.dp),
                         )
                     }
                 }
             },
             confirmButton = {},
-            dismissButton = { TextButton({ moving = false }) { Text("Cancel") } },
+            dismissButton = { TextButton({ moving = false }) { Text(resources.getString(R.string.cancel)) } },
         )
     }
 }

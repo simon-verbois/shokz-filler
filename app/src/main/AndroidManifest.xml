@@ -14,7 +14,8 @@
         android:usesCleartextTraffic="true"
         android:extractNativeLibs="true"
         android:icon="@mipmap/ic_launcher"
-        android:label="Shokz Filler"
+        android:label="@string/shokz_filler"
+        android:localeConfig="@xml/locales_config"
         android:theme="@style/Theme.ShokzFiller">
         <activity
             android:name=".ui.MainActivity"

@@ -9,6 +9,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import ovh.verbois.shokzfiller.R
 import ovh.verbois.shokzfiller.ShokzApp
 import ovh.verbois.shokzfiller.core.Naming
 import ovh.verbois.shokzfiller.device.Entry
@@ -43,7 +44,7 @@ class Files(private val app: ShokzApp) {
 
     private fun current(): SafFolder =
         app.folder()?.let { it.path(path, create = false) as SafFolder? }
-            ?: throw IOException("The headset is not connected")
+            ?: throw IOException(app.getString(R.string.the_headset_is_not_connected))
 
     fun home() {
         path = null
@@ -77,10 +78,10 @@ class Files(private val app: ShokzApp) {
             val description = withContext(Dispatchers.IO) { root.describe() }
             device =
                 description?.let { DeviceState(it.title, it.removable, it.free, it.total, true) }
-                    ?: DeviceState(title = "Headset not connected")
+                    ?: DeviceState(title = app.getString(R.string.headset_not_connected))
             if (description == null) {
                 path = null
-                entries = Listing(error = "Plug the headset in, or choose its folder again.")
+                entries = Listing(error = app.getString(R.string.plug_the_headset_in_or_choose_its))
                 return@launch
             }
             entries = Listing(entries.items, loading = true)
@@ -95,7 +96,7 @@ class Files(private val app: ShokzApp) {
                     }
                 } catch (e: IOException) {
                     path = null
-                    Listing(error = e.message ?: "The headset is not available")
+                    Listing(error = e.message ?: app.getString(R.string.the_headset_is_not_available))
                 }
             selection.retainAll(entries.items.orEmpty().map { it.name }.toSet())
         }
@@ -111,7 +112,7 @@ class Files(private val app: ShokzApp) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                message = e.message ?: "The operation failed"
+                message = e.message ?: app.getString(R.string.the_operation_failed)
             } finally {
                 busy = false
                 refresh()
@@ -121,7 +122,7 @@ class Files(private val app: ShokzApp) {
 
     /** Folders are only created at the root, as on the desktop. */
     fun newFolder(name: String) = change {
-        val root = app.folder() ?: throw IOException("The headset is not connected")
+        val root = app.folder() ?: throw IOException(app.getString(R.string.the_headset_is_not_connected))
         val clean = Naming.sanitize(name)
         if (root.names().any { it.equals(clean, ignoreCase = true) }) throw IOException("$clean already exists")
         root.folder(clean, create = true)
@@ -136,11 +137,11 @@ class Files(private val app: ShokzApp) {
     /** Moves the chosen entries to [destination] (null: the root). */
     fun move(names: List<String>, destination: String?) = change {
         val source = current()
-        val root = app.folder() ?: throw IOException("The headset is not connected")
-        val target = root.path(destination, create = false) ?: throw IOException("The destination is gone")
+        val root = app.folder() ?: throw IOException(app.getString(R.string.the_headset_is_not_connected))
+        val target = root.path(destination, create = false) ?: throw IOException(app.getString(R.string.the_destination_is_gone))
         val folders = source.list().filter { it.isFolder }.map { it.name }.toSet()
         if (destination != null && names.any { it in folders }) {
-            throw IOException("A folder cannot be placed inside another folder")
+            throw IOException(app.getString(R.string.a_folder_cannot_be_placed_inside_another))
         }
         names.forEach { source.move(it, target) }
     }
@@ -155,11 +156,11 @@ class Files(private val app: ShokzApp) {
             message =
                 try {
                     val count = app.resumeCopies()
-                    if (count == 0) "Nothing can be resumed" else "Resuming $count copies"
+                    if (count == 0) app.getString(R.string.nothing_can_be_resumed) else app.getString(R.string.resuming_copies, count)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    e.message ?: "Could not resume"
+                    e.message ?: app.getString(R.string.could_not_resume)
                 }
             interrupted = 0
         }
@@ -170,7 +171,7 @@ class Files(private val app: ShokzApp) {
         return Playable("file:${folder.orEmpty()}/$name", name.removeSuffix(".mp3")) {
             withContext(Dispatchers.IO) {
                 val target = app.folder()?.path(folder, create = false) as SafFolder?
-                Source.Content((target ?: error("The headset is not connected")).uri(name))
+                Source.Content((target ?: error(app.getString(R.string.the_headset_is_not_connected))).uri(name))
             }
         }
     }

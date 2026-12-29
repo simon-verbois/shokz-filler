@@ -76,19 +76,18 @@ class YtDlpEngine(
     }
 
     /** A YouTube Music song: downloaded as it is, then converted and tagged. */
-    fun recipe(track: Track, channels: () -> Int): Recipe =
+    fun recipe(track: Track, sameAudio: () -> Boolean): Recipe =
         object : Recipe {
             override suspend fun download(workDir: File, progress: (Float) -> Unit) =
                 this@YtDlpEngine.download(track, workDir, progress)
 
             override suspend fun convert(downloaded: File, workDir: File): File {
-                val channelCount = channels()
                 val converted = File(workDir, "converted.mp3")
-                ffmpeg().run(listOf("-i", downloaded.path, "-map", "0:a:0") + Ffmpeg.target(channelCount) + converted.path)
+                ffmpeg().run(listOf("-i", downloaded.path, "-map", "0:a:0") + Ffmpeg.target(sameAudio()) + converted.path)
                 return withContext(Dispatchers.IO) {
                     val tagged = File(workDir, "tagged.mp3")
                     Id3.write(converted, tagged, Tags(track.title, track.artist, track.videoId, track.album))
-                    Mp3.validate(tagged, channelCount)
+                    Mp3.validate(tagged)
                     converted.delete()
                     downloaded.delete()
                     tagged

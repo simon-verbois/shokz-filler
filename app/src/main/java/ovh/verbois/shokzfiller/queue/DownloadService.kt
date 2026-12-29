@@ -25,7 +25,7 @@ class DownloadService : Service() {
         super.onCreate()
         getSystemService(NotificationManager::class.java)
             .createNotificationChannel(
-                NotificationChannel(CHANNEL, "Downloads", NotificationManager.IMPORTANCE_LOW))
+                NotificationChannel(CHANNEL, getString(R.string.notification_downloads), NotificationManager.IMPORTANCE_LOW))
         ServiceCompat.startForeground(
             this, 1, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         scope.launch {
@@ -43,7 +43,7 @@ class DownloadService : Service() {
     private fun notification() =
         NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_download)
-            .setContentTitle("Filling your Shokz")
+            .setContentTitle(getString(R.string.notification_filling_shokz))
             .setOngoing(true)
             .build()
 

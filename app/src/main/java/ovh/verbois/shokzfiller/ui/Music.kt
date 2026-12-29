@@ -40,6 +40,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import ovh.verbois.shokzfiller.R
@@ -50,6 +51,7 @@ import ovh.verbois.shokzfiller.search.Regions
 @Composable
 fun MusicScreen(app: ShokzApp, actions: Actions) {
     val browser = app.browser
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     val cookies by app.youtubeCookies.collectAsState()
     val config by app.settings.config.collectAsState()
     var filtering by remember { mutableStateOf(false) }
@@ -62,8 +64,8 @@ fun MusicScreen(app: ShokzApp, actions: Actions) {
     }
     val detail = browser.details.lastOrNull()
     val menu =
-        Sort.entries.map { sort -> MenuItem(sort.label, checked = browser.sort == sort) { browser.sort = sort } } +
-            MenuItem("Filter this list", checked = filtering) {
+        Sort.entries.map { sort -> MenuItem(stringResource(sort.label), checked = browser.sort == sort) { browser.sort = sort } } +
+            MenuItem(stringResource(R.string.filter_this_list), checked = filtering) {
                 filtering = !filtering
                 if (!filtering) browser.filter = ""
             }
@@ -72,33 +74,33 @@ fun MusicScreen(app: ShokzApp, actions: Actions) {
         when {
             detail != null ->
                 TopAppBar(
-                    navigationIcon = { IconButton({ browser.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
-                    title = { Title(detail.title, if (detail.playlist != null) "Playlist" else "Artist") },
+                    navigationIcon = { IconButton({ browser.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
+                    title = { Title(detail.title, if (detail.playlist != null) stringResource(R.string.playlist) else stringResource(R.string.artist)) },
                     actions = {
                         IconButton({
                             detail.listing.items?.let {
                                 browser.add(it)
                                 if (detail.playlist != null) browser.suggested = detail.title
                             }
-                        }) { Icon(Icons.Default.Add, "Add all to the send list") }
-                        OverflowMenu(menu + MenuItem("Refresh") { browser.refresh(detail) })
+                        }) { Icon(Icons.Default.Add, stringResource(R.string.add_all_to_the_send_list)) }
+                        OverflowMenu(menu + MenuItem(stringResource(R.string.refresh)) { browser.refresh(detail) })
                     },
                 )
             browser.searching ->
-                SearchBar(browser.query, "Songs, artists or playlists", { browser.query = it }, browser::search) {
+                SearchBar(browser.query, stringResource(R.string.songs_artists_or_playlists), { browser.query = it }, browser::search) {
                     browser.closeSearch()
                 }
             else ->
                 TopAppBar(
                     navigationIcon = { Logo() },
-                    title = { Text("YT Music") },
+                    title = { Text(stringResource(R.string.yt_music)) },
                     actions = {
                         IconButton({ browser.searching = true }, Modifier.tourTarget("search")) {
-                            Icon(Icons.Default.Search, "Search")
+                            Icon(Icons.Default.Search, stringResource(R.string.search))
                         }
                         OverflowMenu(menu)
                         IconButton(actions.settings, Modifier.tourTarget("settings")) {
-                            Icon(Icons.Default.Settings, "Settings")
+                            Icon(Icons.Default.Settings, stringResource(R.string.settings))
                         }
                     },
                 )
@@ -108,57 +110,61 @@ fun MusicScreen(app: ShokzApp, actions: Actions) {
                 browser.filter,
                 { browser.filter = it },
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                label = { Text("Filter by title, artist or album") },
+                label = { Text(stringResource(R.string.filter_by_title_artist_or_album)) },
                 singleLine = true,
                 trailingIcon = {
                     IconButton({
                         browser.filter = ""
                         filtering = false
-                    }) { Icon(Icons.Default.Close, "Close filter") }
+                    }) { Icon(Icons.Default.Close, stringResource(R.string.close_filter)) }
                 },
             )
         }
         when {
             detail != null ->
-                Tracks(app, detail.listing, "No song here") { browser.refresh(detail) }
+                Tracks(app, detail.listing, stringResource(R.string.no_song_here)) { browser.refresh(detail) }
             browser.searching ->
-                Pages(listOf("Songs", "Playlists")) { page ->
+                Pages(listOf(stringResource(R.string.songs), stringResource(R.string.playlists))) { page ->
                     if (page == 0) {
                         if (browser.songs.items == null && !browser.songs.loading && browser.songs.error.isEmpty()) {
-                            Hint("Type a title or an artist, then press Search.")
+                            Hint(stringResource(R.string.type_a_title_or_an_artist_then))
                         } else {
-                            Tracks(app, browser.songs, "No results found\nTry a different song or artist.", browser::search)
+                            Tracks(app, browser.songs, stringResource(R.string.no_results_found_try_a_different_song), browser::search)
                         }
                     } else {
-                        Playlists(app, browser.found, "No playlist found", browser::search)
+                        Playlists(app, browser.found, stringResource(R.string.no_playlist_found), browser::search)
                     }
                 }
             else -> {
-                val country = browser.region.let { if (it.isEmpty()) "" else Regions.name(it) }
+                val country = when (val region = browser.region) {
+                    "" -> ""
+                    Regions.GLOBAL -> stringResource(R.string.global)
+                    else -> Regions.name(region, locale)
+                }
                 Pages(
-                    listOf(if (country.isEmpty()) "Top 100" else "Top 100 $country", "Top 100 World", "My playlists"),
+                    listOf(if (country.isEmpty()) stringResource(R.string.top_100) else stringResource(R.string.top_100_2, country), stringResource(R.string.top_100_world), stringResource(R.string.my_playlists)),
                     reselected = {
                         if (it < 2) browser.loadTop(world = it == 1, force = true) else browser.loadLibrary()
                     },
                     modifier = Modifier.tourTarget("tabs"),
                 ) { page ->
                     when (page) {
-                        0 -> Tracks(app, browser.local, "The chart is empty") { browser.loadTop(world = false, force = true) }
+                        0 -> Tracks(app, browser.local, stringResource(R.string.the_chart_is_empty)) { browser.loadTop(world = false, force = true) }
                         1 -> {
                             LaunchedEffect(Unit) {
                                 if (browser.world.items == null && !browser.world.loading && browser.world.error.isEmpty()) {
                                     browser.loadTop(world = true)
                                 }
                             }
-                            Tracks(app, browser.world, "The chart is empty") { browser.loadTop(world = true, force = true) }
+                            Tracks(app, browser.world, stringResource(R.string.the_chart_is_empty)) { browser.loadTop(world = true, force = true) }
                         }
                         else ->
                             if (cookies == null) {
-                                Hint("Connect YouTube Music to see your playlists and liked songs.", "Connect YouTube Music") {
+                                Hint(stringResource(R.string.connect_youtube_music_to_see_your_playlists), stringResource(R.string.connect_youtube_music)) {
                                     actions.signIn()
                                 }
                             } else {
-                                Playlists(app, browser.library, "No playlist in this account", browser::loadLibrary)
+                                Playlists(app, browser.library, stringResource(R.string.no_playlist_in_this_account), browser::loadLibrary)
                             }
                     }
                 }
@@ -222,7 +228,7 @@ private fun TrackLine(app: ShokzApp, track: Track) {
         IconButton({ browser.toggle(track) }) {
             Icon(
                 if (selected) Icons.Default.Check else Icons.Default.Add,
-                if (selected) "Remove from the send list" else "Add to the send list",
+                if (selected) stringResource(R.string.remove_from_the_send_list) else stringResource(R.string.add_to_the_send_list),
                 tint = MaterialTheme.colorScheme.primary,
             )
         }
@@ -247,7 +253,7 @@ private fun Playlists(
                     onClick = { browser.open(playlist) },
                     leading = {
                         IconButton({ browser.open(playlist) }) {
-                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Open")
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.open))
                         }
                     },
                 ) {
@@ -255,7 +261,7 @@ private fun Playlists(
                         CircularProgressIndicator(Modifier.padding(12.dp))
                     } else {
                         IconButton({ browser.add(playlist) }) {
-                            Icon(Icons.Default.Add, "Add the whole playlist", tint = MaterialTheme.colorScheme.primary)
+                            Icon(Icons.Default.Add, stringResource(R.string.add_the_whole_playlist), tint = MaterialTheme.colorScheme.primary)
                         }
                     }
                 }
