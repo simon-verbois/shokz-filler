@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The bottom navigation, mini-player and send controls take up less space.
+- On Android 13 and later, the bottom navigation subtly refracts the content underneath it.
+- The bottom navigation stays fully visible while scrolling.
+- The compact YouTube Music tab selector shows all three tabs, with labels that wrap on narrow screens.
+
 ## 2026.53.4 - 2026-12-29
 
 - Scrolling uses lightweight translucent glass with cached highlights. Live background refraction was removed to reduce graphics work, including while the player is open.

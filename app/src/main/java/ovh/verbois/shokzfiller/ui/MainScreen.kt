@@ -1,12 +1,7 @@
 package ovh.verbois.shokzfiller.ui
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.clickable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeOut
@@ -18,8 +13,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -47,11 +44,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -68,6 +67,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -77,8 +78,6 @@ import ovh.verbois.shokzfiller.ShokzApp
 import ovh.verbois.shokzfiller.update.UpdateStage
 
 private const val TOUR_SEEN = "guidedTourSeen"
-/** Distance in dp scrolled one way before the navigation folds or unfolds. */
-private const val FOLD_AFTER = 60f
 private const val OFFERED = "updateOffered"
 
 @Composable
@@ -131,7 +130,7 @@ fun MainScreen(app: ShokzApp, build: (settings: () -> Unit, tour: () -> Unit, se
                     if (settings) {
                         SettingsScreen(app, actions) { settings = false }
                     } else {
-                        Home(app, actions, page, touring, { page = it }, { sending = true }, { reviewing = true })
+                        Home(app, actions, page, { page = it }, { sending = true }, { reviewing = true })
                         val deeper =
                             page == Page.Music && (app.browser.details.isNotEmpty() || app.browser.searching) ||
                                 page == Page.Headset && (app.files.path != null || app.files.selection.isNotEmpty()) ||
@@ -170,7 +169,6 @@ private fun Home(
     app: ShokzApp,
     actions: Actions,
     page: Page,
-    touring: Boolean,
     onPage: (Page) -> Unit,
     send: () -> Unit,
     review: () -> Unit,
@@ -178,6 +176,7 @@ private fun Home(
     val running = remember { app.queue.items.map { list -> list.count { it.stage.active } }.distinctUntilChanged() }
     val active by running.collectAsState(0)
     val wide = windowWidth() >= RAIL_WIDTH
+    val dockRefraction = rememberDockRefraction(!wide)
     val items =
         listOf(
             Triple(Page.Music, R.drawable.ic_music, stringResource(R.string.yt_music)),
@@ -188,7 +187,9 @@ private fun Home(
 
     @Composable
     fun icon(target: Page, drawable: Int) =
-        BadgedBox({ if (target == Page.Transfers && active > 0) Badge { Text("$active") } }) { Glyph(drawable, null) }
+        BadgedBox({ if (target == Page.Transfers && active > 0) Badge { Text("$active") } }) {
+            Glyph(drawable, null, if (wide) Modifier else Modifier.size(20.dp))
+        }
 
     // Small enough for "Audiobookshelf" to stay on one line.
     @Composable
@@ -197,23 +198,6 @@ private fun Home(
 
     val density = LocalDensity.current
     var bars by remember { mutableStateOf(0) }
-    // Scrolling down folds the navigation away, scrolling back up brings it out again.
-    var folded by remember(page) { mutableStateOf(false) }
-    val foldAfter = with(density) { FOLD_AFTER.dp.toPx() }
-    val folding =
-        remember(page, foldAfter) {
-            object : NestedScrollConnection {
-                var travel = 0f
-
-                override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                    if (consumed.y * travel < 0) travel = 0f
-                    travel = (travel + consumed.y).coerceIn(-foldAfter, foldAfter)
-                    if (travel <= -foldAfter) folded = true else if (travel >= foldAfter) folded = false
-                    return Offset.Zero
-                }
-            }
-        }
-    val compact = folded && !wide && !touring
     val current = items.indexOfFirst { it.first == page }.coerceAtLeast(0)
     val slide = lensPosition(current)
 
@@ -247,7 +231,7 @@ private fun Home(
                 Modifier
             }
         Box(Modifier.weight(1f).fillMaxHeight().then(insets)) {
-            Box(Modifier.fillMaxHeight().readable().nestedScroll(folding)) {
+            Box(Modifier.fillMaxHeight().readable().then(dockRefraction?.source ?: Modifier)) {
                 CompositionLocalProvider(LocalBottomBars provides with(density) { bars.toDp() }) {
                     when (page) {
                         Page.Books -> BooksScreen(app, actions)
@@ -259,11 +243,10 @@ private fun Home(
             }
             Column(
                 Modifier.align(Alignment.BottomCenter).readable()
-                    // The lists keep the room of the unfolded bars, so folding never makes them jump.
-                    .onSizeChanged { if (!compact) bars = it.height }
+                    .onSizeChanged { bars = it.height }
                     .navigationBarsPadding()
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 val songs = app.browser.selection.size
                 Bubble(page == Page.Music && songs > 0) {
@@ -276,29 +259,23 @@ private fun Home(
                         review) { app.books.selection.clear() }
                 }
                 Message(app)
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Bubble(compact) {
-                        GlassBox(Modifier.padding(end = 8.dp).size(60.dp)) {
-                            Box(
-                                Modifier.clickable(onClickLabel = items[current].third) { folded = false },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                icon(page, items[current].second)
-                            }
-                        }
-                    }
-                    Box(Modifier.weight(1f)) { PlayerBar(app) }
-                }
-                Bubble(!wide && !compact) {
-                    GlassBox(Modifier.fillMaxWidth().tourTarget("navigation")) {
+                PlayerBar(app)
+                if (!wide) {
+                    GlassBox(
+                        Modifier.fillMaxWidth().tourTarget("navigation").then(dockRefraction?.backdrop ?: Modifier),
+                        tint = if (dockRefraction == null) GLASS else Color(0xA3182541),
+                    ) {
                         LensRow(
                             items.size,
                             { slide.value },
-                            Modifier.padding(5.dp),
+                            Modifier.padding(3.dp),
                             onDrag = { onPage(items[it].first) },
                         ) { i, placed ->
                             val (target, drawable, text) = items[i]
-                            Destination(page == target, { onPage(target) }, { icon(target, drawable) }, { label(text) }, placed.weight(1f))
+                            Destination(
+                                page == target, { onPage(target) }, { icon(target, drawable) }, { label(text) },
+                                placed.weight(1f), verticalPadding = 3.dp,
+                            )
                         }
                     }
                 }
@@ -324,15 +301,18 @@ private fun Destination(
     icon: @Composable () -> Unit,
     label: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    verticalPadding: Dp = 9.dp,
 ) =
     CompositionLocalProvider(
         LocalContentColor provides
             if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
     ) {
         Column(
-            modifier.clip(capsule).selectable(selected, role = Role.Tab, onClick = onClick).padding(vertical = 9.dp),
+            modifier.heightIn(min = 48.dp).clip(capsule)
+                .selectable(selected, role = Role.Tab, onClick = onClick)
+                .padding(vertical = verticalPadding),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(3.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
         ) {
             icon()
             label()
@@ -344,16 +324,17 @@ private fun SelectionBar(label: String, onSend: () -> Unit, onClear: () -> Unit)
     // The clear button starts inside the send button and pulls away from it, like a drop.
     val apart = remember { Animatable(0f) }
     LaunchedEffect(Unit) { apart.animateTo(1f, spring(dampingRatio = 0.65f, stiffness = 120f)) }
-    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         GlassBox(Modifier.weight(1f), tint = ACCENT_GLASS) {
-            TextButton(onSend, Modifier.height(52.dp)) { Text(label, color = Color.White, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold) }
+            TextButton(onSend, Modifier.height(48.dp)) { Text(label, color = Color.White, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold) }
         }
-        GlassBox(Modifier.graphicsLayer { translationX = -(1 - apart.value) * 62.dp.toPx() }.size(52.dp)) {
+        GlassBox(Modifier.graphicsLayer { translationX = -(1 - apart.value) * 56.dp.toPx() }.size(48.dp)) {
             IconButton(onClear) { Icon(Icons.Default.Close, stringResource(R.string.clear)) }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlayerBar(app: ShokzApp) {
     val state by app.player.state.collectAsState()
@@ -364,44 +345,61 @@ fun PlayerBar(app: ShokzApp) {
             id.startsWith("book:") -> bookCover(app, id.removePrefix("book:"))
             else -> null
         }
-    GlassBox(Modifier.fillMaxWidth(), RoundedCornerShape(28.dp)) {
-        Column(Modifier.fillMaxWidth().padding(start = 10.dp, top = 4.dp, bottom = 4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Artwork(app, cover, size = 40.dp, shape = androidx.compose.foundation.shape.CircleShape)
+    GlassBox(Modifier.fillMaxWidth(), RoundedCornerShape(22.dp)) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 8.dp, end = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Artwork(app, cover, size = 32.dp, shape = androidx.compose.foundation.shape.CircleShape)
+            Column(Modifier.weight(1f).padding(start = 8.dp, top = 5.dp, bottom = 3.dp)) {
                 Text(
                     state.error.ifEmpty { state.title },
-                    Modifier.weight(1f).padding(horizontal = 10.dp),
+                    style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     color = if (state.error.isEmpty()) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error,
                 )
-                if (state.loading == null && state.error.isEmpty()) {
-                    Action(if (state.playing) R.drawable.ic_pause else R.drawable.ic_play, if (state.playing) stringResource(R.string.pause) else stringResource(R.string.play)) {
-                        app.player.pauseOrResume()
+                val loading = state.loading
+                if (loading != null) {
+                    LinearProgressIndicator({ loading }, Modifier.fillMaxWidth().padding(top = 4.dp))
+                } else if (state.error.isEmpty() && state.duration > 0) {
+                    var dragged by remember(id) { mutableStateOf<Float?>(null) }
+                    val interaction = remember { MutableInteractionSource() }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(time(dragged?.toInt() ?: state.position), style = MaterialTheme.typography.labelSmall)
+                        Slider(
+                            value = dragged ?: state.position.toFloat(),
+                            onValueChange = { dragged = it },
+                            onValueChangeFinished = {
+                                dragged?.let { app.player.seek(it.toInt()) }
+                                dragged = null
+                            },
+                            valueRange = 0f..state.duration.toFloat(),
+                            modifier = Modifier.weight(1f).padding(horizontal = 6.dp),
+                            interactionSource = interaction,
+                            thumb = { SliderDefaults.Thumb(interaction, thumbSize = DpSize(4.dp, 16.dp)) },
+                            track = {
+                                SliderDefaults.Track(
+                                    it, Modifier.height(4.dp), drawStopIndicator = null, thumbTrackGapSize = 2.dp,
+                                )
+                            },
+                        )
+                        Text(time(state.duration), style = MaterialTheme.typography.labelSmall)
                     }
                 }
-                Action(R.drawable.ic_stop, stringResource(R.string.stop)) { app.player.stop() }
             }
-            val loading = state.loading
-            if (loading != null) {
-                LinearProgressIndicator({ loading }, Modifier.fillMaxWidth().padding(end = 16.dp, bottom = 8.dp))
-            } else if (state.error.isEmpty() && state.duration > 0) {
-                var dragged by remember { mutableStateOf<Float?>(null) }
-                Row(Modifier.padding(end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(time(dragged?.toInt() ?: state.position), style = MaterialTheme.typography.labelSmall)
-                    Slider(
-                        value = dragged ?: state.position.toFloat(),
-                        onValueChange = { dragged = it },
-                        onValueChangeFinished = {
-                            dragged?.let { app.player.seek(it.toInt()) }
-                            dragged = null
-                        },
-                        valueRange = 0f..state.duration.toFloat(),
-                        modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
-                    )
-                    Text(time(state.duration), style = MaterialTheme.typography.labelSmall)
+            if (state.loading == null && state.error.isEmpty()) {
+                IconButton({ app.player.pauseOrResume() }) {
+                    if (state.playing) {
+                        Glyph(R.drawable.ic_pause, stringResource(R.string.pause), Modifier.size(20.dp))
+                    } else {
+                        Glyph(R.drawable.ic_play, stringResource(R.string.play), Modifier.size(20.dp))
+                    }
                 }
+            }
+            IconButton({ app.player.stop() }) {
+                Glyph(R.drawable.ic_stop, stringResource(R.string.stop), Modifier.size(20.dp))
             }
         }
     }

@@ -27,8 +27,11 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -286,35 +289,41 @@ fun LensRow(
 fun lensPosition(index: Int): State<Float> =
     animateFloatAsState(index.toFloat(), spring(dampingRatio = 0.75f, stiffness = 260f), label = "lens")
 
-/** Segmented tabs in one capsule; they scroll when translations make them too long. */
+/** Segmented tabs in one capsule, with equal space for each when [fixed] is set. */
 @Composable
 fun GlassTabs(
     titles: List<String>,
     selected: Int,
     modifier: Modifier = Modifier,
     position: (() -> Float)? = null,
+    fixed: Boolean = false,
     onSelect: (Int) -> Unit,
 ) =
     GlassBox(modifier.fillMaxWidth()) {
         val slide = lensPosition(selected)
-        BoxWithConstraints(Modifier.padding(4.dp)) {
-            val width = maxWidth
-            LensRow(
-                titles.size,
-                position ?: { slide.value },
-                Modifier.horizontalScroll(rememberScrollState()).widthIn(min = width),
-                Arrangement.SpaceBetween,
-            ) { i, placed ->
-                Text(
-                    titles[i],
-                    placed.clip(capsule)
-                        .selectable(i == selected, role = Role.Tab) { onSelect(i) }
-                        .padding(horizontal = 18.dp, vertical = 11.dp),
-                    color = if (i == selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                )
+        BoxWithConstraints(Modifier.padding(if (fixed) 2.dp else 4.dp)) {
+            val row =
+                if (fixed) {
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).height(IntrinsicSize.Min)
+                } else {
+                    Modifier.horizontalScroll(rememberScrollState()).widthIn(min = maxWidth)
+                }
+            LensRow(titles.size, position ?: { slide.value }, row, Arrangement.SpaceBetween) { i, placed ->
+                val tab = if (fixed) placed.weight(1f).fillMaxHeight() else placed
+                Box(
+                    tab.clip(capsule).selectable(i == selected, role = Role.Tab) { onSelect(i) }
+                        .padding(horizontal = if (fixed) 6.dp else 18.dp, vertical = if (fixed) 3.dp else 11.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        titles[i],
+                        color = if (i == selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        style = if (fixed) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        maxLines = if (fixed) Int.MAX_VALUE else 1,
+                    )
+                }
             }
         }
     }

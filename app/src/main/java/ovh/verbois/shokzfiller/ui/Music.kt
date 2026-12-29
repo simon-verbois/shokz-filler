@@ -159,7 +159,7 @@ fun MusicScreen(app: ShokzApp, actions: Actions) {
                     }
                 }
                 filterField()
-                PagerTabs(pager, titles, Modifier.tourTarget("tabs")) {
+                PagerTabs(pager, titles, Modifier.tourTarget("tabs"), fixed = true) {
                     if (it < 2) browser.loadTop(world = it == 1, force = true) else browser.loadLibrary()
                 }
             }) {
@@ -193,9 +193,19 @@ fun MusicScreen(app: ShokzApp, actions: Actions) {
 
 /** The tabs of a pager; tapping the current one again refreshes it. */
 @Composable
-private fun PagerTabs(pager: PagerState, titles: List<String>, modifier: Modifier = Modifier, reselected: (Int) -> Unit = {}) {
+private fun PagerTabs(
+    pager: PagerState,
+    titles: List<String>,
+    modifier: Modifier = Modifier,
+    fixed: Boolean = false,
+    reselected: (Int) -> Unit = {},
+) {
     val scope = rememberCoroutineScope()
-    GlassTabs(titles, pager.currentPage, modifier, position = { pager.currentPage + pager.currentPageOffsetFraction }) {
+    GlassTabs(
+        titles, pager.currentPage, modifier,
+        position = { pager.currentPage + pager.currentPageOffsetFraction },
+        fixed = fixed,
+    ) {
         if (pager.currentPage == it) reselected(it) else scope.launch { pager.animateScrollToPage(it) }
     }
 }
