@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2026.53.4 - 2026-12-29
+
 - Scrolling uses lightweight translucent glass with cached highlights. Live background refraction was removed to reduce graphics work, including while the player is open.
 - Cover thumbnails are decoded close to their display size to reduce memory use and scrolling work.
 
