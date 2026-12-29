@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2026.53.5 - 2026-12-30
+
 - The bottom navigation, mini-player and send controls take up less space.
 - On Android 13 and later, the bottom navigation subtly refracts the content underneath it.
 - The bottom navigation stays fully visible while scrolling.
