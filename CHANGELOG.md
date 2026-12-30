@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2026.53.10 - 2026-12-30
+
 - The mini-player stays slim when audio starts, and the YouTube Music home tabs take up less height.
 
 ## 2026.53.9 - 2026-12-30
