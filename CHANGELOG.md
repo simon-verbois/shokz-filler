@@ -2,8 +2,11 @@
 
 ## Unreleased
 
-## 2026.53.5 - 2026-12-30
-
+- What you listen to now appears in Android's media controls, with its cover: pause, seek or stop from the notification, the lock screen or your headphones. It keeps playing when you leave the app, pauses during calls and stops being played aloud when headphones are unplugged.
+- Pages sit on soft lights of colour that the glass picks up, and lists fade out under the bars at the top and bottom instead of showing through them.
+- Glass has a lit edge and a soft shadow, and swells slightly under your finger.
+- Long page titles such as "Audiobookshelf" are no longer cut off, including with large text.
+- Going back from a playlist, a search, the settings or another page returns to the tab and the place in the list you left.
 - The bottom navigation, mini-player and send controls take up less space.
 - On Android 13 and later, the bottom navigation subtly refracts the content underneath it.
 - The bottom navigation stays fully visible while scrolling.

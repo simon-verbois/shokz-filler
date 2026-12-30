@@ -1,5 +1,25 @@
 package ovh.verbois.shokzfiller.ui
 
+import androidx.compose.ui.graphics.layer.CompositingStrategy
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.unit.IntSize
+import kotlin.math.ceil
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import android.graphics.BlurMaskFilter
 import kotlin.math.roundToInt
 import kotlin.math.floor
 import androidx.compose.ui.util.lerp
@@ -87,18 +107,42 @@ val LocalListPadding = compositionLocalOf { PaddingValues() }
 
 val capsule = RoundedCornerShape(percent = 50)
 
-val GLASS = Color(0xE01A2334)
+/** Veils laid over the page's lights; the denser one is for menus and dialogs, over anything. */
+val GLASS = Color(0x4D162036)
 val DENSE_GLASS = Color(0xFA182136)
 val ACCENT_GLASS = Color(0xF017626A)
 
-/** Paint the material once per size, independently of the content scrolling underneath it. */
+/** How much of the lists a pane hides: the fades of [GlassPage] have already dimmed them. */
+private const val PANE = 0.92f
+
+/**
+ * A pane of glass, painted from the page's lights and never from what scrolls underneath: nothing
+ * is recomputed while a list moves. [live] panes bring their own background (see DockRefraction)
+ * and keep still under the finger; the others swell a little.
+ */
 @Composable
-fun Modifier.glass(shape: RoundedCornerShape = capsule, tint: Color = GLASS): Modifier {
+fun Modifier.glass(shape: RoundedCornerShape = capsule, tint: Color = GLASS, live: Boolean = false): Modifier {
+    val ambient = rememberAmbient()
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    val touch = remember { mutableStateOf(Offset.Zero) }
     val pressed = remember { mutableStateOf(false) }
-    val glow = animateFloatAsState(if (pressed.value) 0.13f else 0f, label = "glass press")
+    val press = animateFloatAsState(
+        if (pressed.value) 1f else 0f, spring(dampingRatio = 0.55f, stiffness = 420f), label = "glass press")
+    val dense = tint.alpha > 0.9f
+    val swell =
+        if (live || tint == DENSE_GLASS) {
+            Modifier
+        } else {
+            Modifier.graphicsLayer {
+                // The same few pixels whatever the size.
+                val scale = 1f + (8.dp.toPx() / size.maxDimension.coerceAtLeast(1f)).coerceAtMost(0.1f) * press.value
+                scaleX = scale
+                scaleY = scale
+            }
+        }
     return pointerInput(Unit) {
         awaitEachGesture {
-            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            touch.value = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).position
             pressed.value = true
             try {
                 waitForUpOrCancellation(PointerEventPass.Final)
@@ -106,25 +150,64 @@ fun Modifier.glass(shape: RoundedCornerShape = capsule, tint: Color = GLASS): Mo
                 pressed.value = false
             }
         }
-    }.drawWithCache {
+    }.then(swell).onGloballyPositioned { origin = it.positionInWindow() }.drawWithCache {
+        val width = size.width
+        val height = size.height
         val outline = shape.createOutline(size, layoutDirection, this)
-        val fill = Brush.verticalGradient(
-            0f to Color.White.copy(alpha = 0.08f).compositeOver(tint),
-            0.42f to tint,
-            1f to Color.Black.copy(alpha = 0.16f).compositeOver(tint),
+        val path = Path().apply { addOutline(outline) }
+        val lights = if (dense || live) null else ShaderBrush(ambient.shader(origin, glass = true))
+        val sheen = Brush.verticalGradient(
+            0f to Color.White.copy(alpha = 0.09f), 0.45f to Color.Transparent, 1f to Color.White.copy(alpha = 0.03f))
+        // Lit from the top left, and by reflection at the opposite corner.
+        val reach = size.minDimension.coerceAtLeast(1f)
+        val rim = Brush.linearGradient(
+            0f to Color.White.copy(alpha = 0.62f),
+            0.3f to Color.White.copy(alpha = 0.2f),
+            0.7f to Color.White.copy(alpha = 0.14f),
+            1f to Color.White.copy(alpha = 0.46f),
+            start = Offset(size.width / 2 - reach * 0.35f, 0f),
+            end = Offset(size.width / 2 + reach * 0.35f, size.height),
         )
-        val rim = Brush.verticalGradient(
-            0f to Color.White.copy(alpha = 0.65f),
-            0.38f to Color.White.copy(alpha = 0.18f),
-            0.72f to Color.White.copy(alpha = 0.16f),
-            1f to Color.White.copy(alpha = 0.38f),
-        )
-        val stroke = Stroke(1.dp.toPx())
+        val line = Stroke(1.6.dp.toPx())
+        val glow = Stroke(9.dp.toPx())
+        val round = (outline as? Outline.Rounded)?.roundRect?.topLeftCornerRadius?.x ?: 0f
+        val drop = Paint().asFrameworkPaint().apply {
+            isAntiAlias = true
+            color = 0x73000000
+            maskFilter = BlurMaskFilter(9.dp.toPx(), BlurMaskFilter.Blur.NORMAL)
+        }
+        val down = 5.dp.toPx()
+        // Kept as a texture: the shadow, clips and strokes are not drawn again while a list scrolls.
+        val margin = 28.dp.toPx().roundToInt()
+        val pane = obtainGraphicsLayer().apply { compositingStrategy = CompositingStrategy.Offscreen }
+        pane.record(size = IntSize(ceil(size.width).toInt() + 2 * margin, ceil(size.height).toInt() + 2 * margin)) {
+            translate(margin.toFloat(), margin.toFloat()) {
+                // Only around the pane, which would otherwise show its own shadow.
+                clipPath(path, ClipOp.Difference) {
+                    drawContext.canvas.nativeCanvas.drawRoundRect(0f, down, width, height + down, round, round, drop)
+                }
+                clipPath(path) {
+                    val area = Size(width, height)
+                    if (lights != null) drawRect(lights, size = area, alpha = PANE)
+                    drawRect(tint, size = area)
+                    drawRect(sheen, size = area)
+                    // Strokes straddle the edge and lose their outer half to the clip.
+                    drawOutline(outline, Color.White.copy(alpha = 0.035f), style = glow)
+                    drawOutline(outline, rim, style = line)
+                }
+            }
+        }
         onDrawBehind {
-            drawOutline(outline, fill)
-            val light = glow.value
-            if (light > 0f) drawOutline(outline, Color.White.copy(alpha = light))
-            drawOutline(outline, rim, style = stroke)
+            translate(-margin.toFloat(), -margin.toFloat()) { drawLayer(pane) }
+            val light = press.value.coerceIn(0f, 1f)
+            if (light > 0.01f) {
+                val radius = 70.dp.toPx()
+                clipPath(path) {
+                    drawCircle(
+                        Brush.radialGradient(listOf(Color.White.copy(alpha = 0.2f * light), Color.Transparent), touch.value, radius),
+                        radius, touch.value)
+                }
+            }
         }
     }.clip(shape)
 }
@@ -135,10 +218,11 @@ fun GlassBox(
     modifier: Modifier = Modifier,
     shape: RoundedCornerShape = capsule,
     tint: Color = GLASS,
+    live: Boolean = false,
     content: @Composable () -> Unit,
 ) =
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-        Box(modifier.glass(shape, tint), propagateMinConstraints = true) { content() }
+        Box(modifier.glass(shape, tint, live), propagateMinConstraints = true) { content() }
     }
 
 /** Content that fills the window and scrolls under a floating header. */
@@ -153,23 +237,15 @@ fun GlassPage(
     val bottom = LocalBottomBars.current
     Box(modifier.fillMaxSize()) {
         CompositionLocalProvider(
-            LocalListPadding provides PaddingValues(top = top, bottom = bottom + 8.dp),
+            LocalListPadding provides PaddingValues(top = top + 8.dp, bottom = bottom + 8.dp),
             // A page may be the root of its own window, with nothing above to set the text colour.
             LocalContentColor provides MaterialTheme.colorScheme.onBackground,
         ) {
-            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                content()
-            }
+            Box(Modifier.fillMaxSize().ambient()) { content() }
         }
-        // Rows fade out before reaching the clock.
-        Box(
-            Modifier.fillMaxWidth()
-                .height(WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp)
-                .background(
-                    Brush.verticalGradient(
-                        0f to MaterialTheme.colorScheme.background,
-                        0.75f to MaterialTheme.colorScheme.background.copy(alpha = 0.9f),
-                        1f to Color.Transparent)))
+        // Rows dissolve under the bars rather than showing through them.
+        EdgeFade(top + 14.dp, Modifier, 0f to 1f, 0.45f to 0.94f, 0.75f to 0.7f, 1f to 0f)
+        EdgeFade(bottom + 14.dp, Modifier.align(Alignment.BottomCenter), 0f to 0f, 0.35f to 0.72f, 1f to 0.94f)
         Column(
             Modifier.fillMaxWidth()
                 .onSizeChanged { height = it.height }
@@ -181,6 +257,17 @@ fun GlassPage(
     }
 }
 
+/** The name of a page: one that is too long for the bar gets a little smaller before it is cut. */
+@Composable
+fun BarTitle(text: String) =
+    Text(
+        text,
+        autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = LocalTextStyle.current.fontSize, stepSize = 0.5.sp),
+        maxLines = 1,
+        softWrap = false,
+        overflow = TextOverflow.Ellipsis,
+    )
+
 /** A title capsule at the start and the actions gathered in another at the end. */
 @Composable
 fun GlassTopBar(
@@ -191,10 +278,10 @@ fun GlassTopBar(
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) {
             GlassBox {
-                Row(Modifier.heightIn(min = 48.dp).padding(end = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.heightIn(min = 48.dp).padding(end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     navigation()
                     CompositionLocalProvider(
-                        androidx.compose.material3.LocalTextStyle provides MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp, fontWeight = FontWeight.Bold),
+                        LocalTextStyle provides MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp, fontWeight = FontWeight.Bold),
                     ) {
                         Box(Modifier.padding(start = 6.dp)) { title() }
                     }

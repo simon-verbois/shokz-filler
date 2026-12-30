@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -74,6 +75,15 @@ fun Artwork(
         image?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
         overlay()
     }
+}
+
+/** The cover as a bitmap for Android's media controls, or null when there is none. */
+suspend fun loadArtwork(app: ShokzApp, covers: List<Cover>, pixels: Int): Bitmap? {
+    for (cover in covers) {
+        val bytes = app.covers.load(cover) ?: continue
+        withContext(Dispatchers.Default) { decodeThumbnail(bytes, pixels) }?.let { return it.asAndroidBitmap() }
+    }
+    return null
 }
 
 /** Subsample before allocating pixels, then crop and scale in one pass. */

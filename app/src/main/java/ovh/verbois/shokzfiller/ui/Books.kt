@@ -138,7 +138,7 @@ class Books(private val app: ShokzApp) {
     }
 
     fun playable(book: Audiobook) =
-        Playable("book:${book.id}", book.title) {
+        Playable("book:${book.id}", book.title, book.author) {
             val server = server ?: error(app.getString(R.string.connect_audiobookshelf_first))
             val source = server.book(book.id).sources.firstOrNull() ?: error(app.getString(R.string.this_book_has_no_audio_file))
             val (url, headers) = server.stream(source)

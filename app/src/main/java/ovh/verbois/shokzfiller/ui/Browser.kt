@@ -219,7 +219,7 @@ class Browser(private val app: ShokzApp) {
 
     /** Downloads a song to listen to it; kept until the application closes. */
     fun playable(track: Track) =
-        Playable("song:${track.videoId}", "${track.title} — ${track.artist}") { progress ->
+        Playable("song:${track.videoId}", track.title, track.artist) { progress ->
             val folder = File(app.cacheDir, "listen/${track.videoId}")
             val existing = folder.listFiles()?.firstOrNull { it.name.startsWith("source.") && !it.name.endsWith(".part") }
             Source.Local(existing ?: app.engine.download(track, folder, progress))

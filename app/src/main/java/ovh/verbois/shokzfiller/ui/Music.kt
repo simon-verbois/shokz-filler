@@ -36,6 +36,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,7 +55,7 @@ fun MusicScreen(app: ShokzApp, actions: Actions) {
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     val cookies by app.youtubeCookies.collectAsState()
     val config by app.settings.config.collectAsState()
-    var filtering by remember { mutableStateOf(false) }
+    var filtering by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) { browser.start() }
     // Another region was saved in Settings.
     LaunchedEffect(config.region) {
@@ -95,95 +97,106 @@ fun MusicScreen(app: ShokzApp, actions: Actions) {
             }
         }
     }
-    when {
-        detail != null ->
-            GlassPage({
-                GlassTopBar(
-                    title = { Title(detail.title, if (detail.playlist != null) stringResource(R.string.playlist) else stringResource(R.string.artist)) },
-                    navigation = { IconButton({ browser.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
-                ) {
-                    IconButton({
-                        detail.listing.items?.let {
-                            browser.add(it)
-                            if (detail.playlist != null) browser.suggested = detail.title
-                        }
-                    }) { Icon(Icons.Default.Add, stringResource(R.string.add_all_to_the_send_list)) }
-                    OverflowMenu(menu + MenuItem(stringResource(R.string.refresh)) { browser.refresh(detail) })
-                }
-                filterField()
-            }) {
-                Tracks(app, detail.listing, stringResource(R.string.no_song_here)) { browser.refresh(detail) }
-            }
-        browser.searching -> {
-            val titles = listOf(stringResource(R.string.songs), stringResource(R.string.playlists))
-            val pager = rememberPagerState { titles.size }
-            GlassPage({
-                SearchBar(browser.query, stringResource(R.string.songs_artists_or_playlists), { browser.query = it }, browser::search) {
-                    browser.closeSearch()
-                }
-                filterField()
-                PagerTabs(pager, titles)
-            }) {
-                HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
-                    if (page == 0) {
-                        if (browser.songs.items == null && !browser.songs.loading && browser.songs.error.isEmpty()) {
-                            Box(Modifier.fillMaxSize().padding(LocalListPadding.current)) {
-                                Hint(stringResource(R.string.type_a_title_or_an_artist_then))
+    // Going back finds the tab and the scroll position as they were left.
+    val levels = rememberSaveableStateHolder()
+    val depth = browser.details.size
+    var deepest by rememberSaveable { mutableStateOf(0) }
+    LaunchedEffect(depth, browser.searching) {
+        for (closed in depth + 1..deepest) levels.removeState("detail $closed")
+        deepest = depth
+        if (!browser.searching) levels.removeState("search")
+    }
+    levels.SaveableStateProvider(if (detail != null) "detail $depth" else if (browser.searching) "search" else "home") {
+        when {
+            detail != null ->
+                GlassPage({
+                    GlassTopBar(
+                        title = { Title(detail.title, if (detail.playlist != null) stringResource(R.string.playlist) else stringResource(R.string.artist)) },
+                        navigation = { IconButton({ browser.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
+                    ) {
+                        IconButton({
+                            detail.listing.items?.let {
+                                browser.add(it)
+                                if (detail.playlist != null) browser.suggested = detail.title
                             }
-                        } else {
-                            Tracks(app, browser.songs, stringResource(R.string.no_results_found_try_a_different_song), browser::search)
-                        }
-                    } else {
-                        Playlists(app, browser.found, stringResource(R.string.no_playlist_found), browser::search)
+                        }) { Icon(Icons.Default.Add, stringResource(R.string.add_all_to_the_send_list)) }
+                        OverflowMenu(menu + MenuItem(stringResource(R.string.refresh)) { browser.refresh(detail) })
                     }
+                    filterField()
+                }) {
+                    Tracks(app, detail.listing, stringResource(R.string.no_song_here)) { browser.refresh(detail) }
                 }
-            }
-        }
-        else -> {
-            val country = when (val region = browser.region) {
-                "" -> ""
-                Regions.GLOBAL -> stringResource(R.string.global)
-                else -> Regions.name(region, locale)
-            }
-            val titles =
-                listOf(if (country.isEmpty()) stringResource(R.string.top_100) else stringResource(R.string.top_100_2, country), stringResource(R.string.top_100_world), stringResource(R.string.my_playlists))
-            val pager = rememberPagerState { titles.size }
-            GlassPage({
-                GlassTopBar(title = { Text(stringResource(R.string.yt_music), maxLines = 1) }, navigation = { Logo() }) {
-                    IconButton({ browser.searching = true }, Modifier.tourTarget("search")) {
-                        Icon(Icons.Default.Search, stringResource(R.string.search))
+            browser.searching -> {
+                val titles = listOf(stringResource(R.string.songs), stringResource(R.string.playlists))
+                val pager = rememberPagerState { titles.size }
+                GlassPage({
+                    SearchBar(browser.query, stringResource(R.string.songs_artists_or_playlists), { browser.query = it }, browser::search) {
+                        browser.closeSearch()
                     }
-                    OverflowMenu(menu)
-                    IconButton(actions.settings, Modifier.tourTarget("settings")) {
-                        Icon(Icons.Default.Settings, stringResource(R.string.settings))
-                    }
-                }
-                filterField()
-                PagerTabs(pager, titles, Modifier.tourTarget("tabs"), fixed = true) {
-                    if (it < 2) browser.loadTop(world = it == 1, force = true) else browser.loadLibrary()
-                }
-            }) {
-                HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
-                    when (page) {
-                        0 -> Tracks(app, browser.local, stringResource(R.string.the_chart_is_empty)) { browser.loadTop(world = false, force = true) }
-                        1 -> {
-                            LaunchedEffect(Unit) {
-                                if (browser.world.items == null && !browser.world.loading && browser.world.error.isEmpty()) {
-                                    browser.loadTop(world = true)
-                                }
-                            }
-                            Tracks(app, browser.world, stringResource(R.string.the_chart_is_empty)) { browser.loadTop(world = true, force = true) }
-                        }
-                        else ->
-                            if (cookies == null) {
+                    filterField()
+                    PagerTabs(pager, titles)
+                }) {
+                    HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
+                        if (page == 0) {
+                            if (browser.songs.items == null && !browser.songs.loading && browser.songs.error.isEmpty()) {
                                 Box(Modifier.fillMaxSize().padding(LocalListPadding.current)) {
-                                    Hint(stringResource(R.string.connect_youtube_music_to_see_your_playlists), stringResource(R.string.connect_youtube_music)) {
-                                        actions.signIn()
-                                    }
+                                    Hint(stringResource(R.string.type_a_title_or_an_artist_then))
                                 }
                             } else {
-                                Playlists(app, browser.library, stringResource(R.string.no_playlist_in_this_account), browser::loadLibrary)
+                                Tracks(app, browser.songs, stringResource(R.string.no_results_found_try_a_different_song), browser::search)
                             }
+                        } else {
+                            Playlists(app, browser.found, stringResource(R.string.no_playlist_found), browser::search)
+                        }
+                    }
+                }
+            }
+            else -> {
+                val country = when (val region = browser.region) {
+                    "" -> ""
+                    Regions.GLOBAL -> stringResource(R.string.global)
+                    else -> Regions.name(region, locale)
+                }
+                val titles =
+                    listOf(if (country.isEmpty()) stringResource(R.string.top_100) else stringResource(R.string.top_100_2, country), stringResource(R.string.top_100_world), stringResource(R.string.my_playlists))
+                val pager = rememberPagerState { titles.size }
+                GlassPage({
+                    GlassTopBar(title = { BarTitle(stringResource(R.string.yt_music)) }, navigation = { Logo() }) {
+                        IconButton({ browser.searching = true }, Modifier.tourTarget("search")) {
+                            Icon(Icons.Default.Search, stringResource(R.string.search))
+                        }
+                        OverflowMenu(menu)
+                        IconButton(actions.settings, Modifier.tourTarget("settings")) {
+                            Icon(Icons.Default.Settings, stringResource(R.string.settings))
+                        }
+                    }
+                    filterField()
+                    PagerTabs(pager, titles, Modifier.tourTarget("tabs"), fixed = true) {
+                        if (it < 2) browser.loadTop(world = it == 1, force = true) else browser.loadLibrary()
+                    }
+                }) {
+                    HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
+                        when (page) {
+                            0 -> Tracks(app, browser.local, stringResource(R.string.the_chart_is_empty)) { browser.loadTop(world = false, force = true) }
+                            1 -> {
+                                LaunchedEffect(Unit) {
+                                    if (browser.world.items == null && !browser.world.loading && browser.world.error.isEmpty()) {
+                                        browser.loadTop(world = true)
+                                    }
+                                }
+                                Tracks(app, browser.world, stringResource(R.string.the_chart_is_empty)) { browser.loadTop(world = true, force = true) }
+                            }
+                            else ->
+                                if (cookies == null) {
+                                    Box(Modifier.fillMaxSize().padding(LocalListPadding.current)) {
+                                        Hint(stringResource(R.string.connect_youtube_music_to_see_your_playlists), stringResource(R.string.connect_youtube_music)) {
+                                            actions.signIn()
+                                        }
+                                    }
+                                } else {
+                                    Playlists(app, browser.library, stringResource(R.string.no_playlist_in_this_account), browser::loadLibrary)
+                                }
+                        }
                     }
                 }
             }

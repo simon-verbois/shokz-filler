@@ -144,6 +144,7 @@
     <string name="nothing_can_be_resumed">Er kan niets worden hervat</string>
     <string name="notification_downloads">Downloads</string>
     <string name="notification_filling_shokz">Uw Shokz vullen</string>
+    <string name="notification_playback">Afspelen</string>
     <string name="open">Openen</string>
     <string name="open_folder">Map openen</string>
     <string name="open_settings_then_guided_tour_whenever_you">Open Instellingen en vervolgens Rondleiding als u een herinnering nodig heeft. Wanneer u de tour afsluit, keert u terug naar de pagina die u gebruikte.</string>

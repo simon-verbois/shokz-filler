@@ -69,9 +69,4 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
-
-    override fun onDestroy() {
-        if (isFinishing) (application as ShokzApp).player.stop()
-        super.onDestroy()
-    }
 }

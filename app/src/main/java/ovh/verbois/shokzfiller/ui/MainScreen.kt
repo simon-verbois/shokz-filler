@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.height
@@ -24,7 +25,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import ovh.verbois.shokzfiller.data.songCover
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,7 +61,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -90,6 +92,8 @@ fun MainScreen(app: ShokzApp, build: (settings: () -> Unit, tour: () -> Unit, se
         var before by rememberSaveable { mutableStateOf<Page?>(null) }
         var sending by rememberSaveable { mutableStateOf(false) }
         var reviewing by rememberSaveable { mutableStateOf(false) }
+        // Each page finds its tab and scroll position again after another page or the settings.
+        val pages = rememberSaveableStateHolder()
         val touring = tour >= 0
         val targets = remember(touring) { if (touring) TourTargets() else null }
         val actions =
@@ -130,7 +134,7 @@ fun MainScreen(app: ShokzApp, build: (settings: () -> Unit, tour: () -> Unit, se
                     if (settings) {
                         SettingsScreen(app, actions) { settings = false }
                     } else {
-                        Home(app, actions, page, { page = it }, { sending = true }, { reviewing = true })
+                        Home(app, actions, pages, page, { page = it }, { sending = true }, { reviewing = true })
                         val deeper =
                             page == Page.Music && (app.browser.details.isNotEmpty() || app.browser.searching) ||
                                 page == Page.Headset && (app.files.path != null || app.files.selection.isNotEmpty()) ||
@@ -168,6 +172,7 @@ fun MainScreen(app: ShokzApp, build: (settings: () -> Unit, tour: () -> Unit, se
 private fun Home(
     app: ShokzApp,
     actions: Actions,
+    pages: SaveableStateHolder,
     page: Page,
     onPage: (Page) -> Unit,
     send: () -> Unit,
@@ -194,14 +199,18 @@ private fun Home(
     // Small enough for "Audiobookshelf" to stay on one line.
     @Composable
     fun label(text: String) =
-        Text(text, style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp, fontWeight = FontWeight.Bold), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+        Text(
+            text,
+            autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = MaterialTheme.typography.labelSmall.fontSize, stepSize = 0.5.sp),
+            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp, fontWeight = FontWeight.Bold),
+            maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
 
     val density = LocalDensity.current
     var bars by remember { mutableStateOf(0) }
     val current = items.indexOfFirst { it.first == page }.coerceAtLeast(0)
     val slide = lensPosition(current)
 
-    Row(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Row(Modifier.fillMaxSize().then(if (wide) Modifier.ambient() else Modifier)) {
         if (wide) {
             // Only as tall as its entries: a full-height rail is mostly empty glass.
             GlassBox(
@@ -233,11 +242,13 @@ private fun Home(
         Box(Modifier.weight(1f).fillMaxHeight().then(insets)) {
             Box(Modifier.fillMaxHeight().readable().then(dockRefraction?.source ?: Modifier)) {
                 CompositionLocalProvider(LocalBottomBars provides with(density) { bars.toDp() }) {
-                    when (page) {
-                        Page.Books -> BooksScreen(app, actions)
-                        Page.Headset -> HeadsetScreen(app, actions)
-                        Page.Transfers -> TransfersScreen(app, actions)
-                        else -> MusicScreen(app, actions)
+                    pages.SaveableStateProvider(page.name) {
+                        when (page) {
+                            Page.Books -> BooksScreen(app, actions)
+                            Page.Headset -> HeadsetScreen(app, actions)
+                            Page.Transfers -> TransfersScreen(app, actions)
+                            else -> MusicScreen(app, actions)
+                        }
                     }
                 }
             }
@@ -263,7 +274,8 @@ private fun Home(
                 if (!wide) {
                     GlassBox(
                         Modifier.fillMaxWidth().tourTarget("navigation").then(dockRefraction?.backdrop ?: Modifier),
-                        tint = if (dockRefraction == null) GLASS else Color(0xA3182541),
+                        tint = if (dockRefraction == null) GLASS else Color(0x33162036),
+                        live = dockRefraction != null,
                     ) {
                         LensRow(
                             items.size,
@@ -339,12 +351,7 @@ private fun SelectionBar(label: String, onSend: () -> Unit, onClear: () -> Unit)
 fun PlayerBar(app: ShokzApp) {
     val state by app.player.state.collectAsState()
     val id = state.id ?: return
-    val cover =
-        when {
-            id.startsWith("song:") -> songCover(id.removePrefix("song:"))
-            id.startsWith("book:") -> bookCover(app, id.removePrefix("book:"))
-            else -> null
-        }
+    val cover = playerCover(app, id)
     GlassBox(Modifier.fillMaxWidth(), RoundedCornerShape(22.dp)) {
         Row(
             Modifier.fillMaxWidth().padding(start = 8.dp, end = 2.dp),
@@ -353,7 +360,7 @@ fun PlayerBar(app: ShokzApp) {
             Artwork(app, cover, size = 32.dp, shape = androidx.compose.foundation.shape.CircleShape)
             Column(Modifier.weight(1f).padding(start = 8.dp, top = 5.dp, bottom = 3.dp)) {
                 Text(
-                    state.error.ifEmpty { state.title },
+                    state.error.ifEmpty { listOf(state.title, state.artist).filter { it.isNotEmpty() }.joinToString(" — ") },
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,

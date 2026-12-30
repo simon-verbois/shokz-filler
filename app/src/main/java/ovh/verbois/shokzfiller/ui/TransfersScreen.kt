@@ -56,7 +56,7 @@ fun TransfersScreen(app: ShokzApp, actions: Actions) {
     GlassPage({
         if (selected.isNotEmpty()) {
             GlassTopBar(
-                title = { Text(stringResource(R.string.selected_count, selected.size), maxLines = 1) },
+                title = { BarTitle(stringResource(R.string.selected_count, selected.size)) },
                 navigation = { IconButton({ selected.clear() }) { Icon(Icons.Default.Close, stringResource(R.string.cancel_selection)) } },
             )
             GlassBox(Modifier.align(Alignment.End)) {

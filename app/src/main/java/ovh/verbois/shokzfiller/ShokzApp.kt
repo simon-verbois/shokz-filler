@@ -36,6 +36,7 @@ import ovh.verbois.shokzfiller.media.PiperSpeech
 import ovh.verbois.shokzfiller.media.VoiceStore
 import ovh.verbois.shokzfiller.media.YtDlpEngine
 import ovh.verbois.shokzfiller.player.Player
+import ovh.verbois.shokzfiller.player.PlayerService
 import ovh.verbois.shokzfiller.queue.Recipe
 import ovh.verbois.shokzfiller.queue.Transfer
 import ovh.verbois.shokzfiller.queue.TransferHistory
@@ -77,7 +78,7 @@ class ShokzApp : Application() {
     val covers by lazy { CoverStore(File(cacheDir, "covers")) }
     val voices by lazy { VoiceStore(File(noBackupFilesDir, "voices")) }
     val speech by lazy { PiperSpeech(voices, engine.ffmpeg(), File(cacheDir, "speech")) }
-    val player by lazy { Player(this, scope) }
+    val player by lazy { Player(this, scope) { PlayerService.start(this) } }
     val updates by lazy {
         val abi = Build.SUPPORTED_ABIS.firstOrNull { it == "arm64-v8a" || it == "x86_64" } ?: "arm64-v8a"
         UpdateController(

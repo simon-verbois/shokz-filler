@@ -144,6 +144,7 @@
     <string name="nothing_can_be_resumed">Rien ne peut être repris</string>
     <string name="notification_downloads">Téléchargements</string>
     <string name="notification_filling_shokz">Remplissage de votre Shokz</string>
+    <string name="notification_playback">Lecture</string>
     <string name="open">Ouvrir</string>
     <string name="open_folder">Ouvrir le dossier</string>
     <string name="open_settings_then_guided_tour_whenever_you">Ouvrez Paramètres, puis Visite guidée, chaque fois que vous avez besoin d\'un rappel. Vous reviendrez à la page que vous utilisiez lorsque vous fermerez la visite.</string>

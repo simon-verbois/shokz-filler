@@ -80,7 +80,7 @@ fun SendDialog(app: ShokzApp, actions: Actions, onDismiss: () -> Unit) {
         var bar by remember { mutableStateOf(0) }
         val density = LocalDensity.current
         CompositionLocalProvider(LocalBottomBars provides with(density) { bar.toDp() }) {
-            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            Box(Modifier.fillMaxSize().ambient()) {
                 GlassPage({
                     GlassTopBar(
                         title = { Title(resources.getString(R.string.send_to_shokz), resources.getString(R.string.step_of_2, step + 1)) },

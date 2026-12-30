@@ -173,7 +173,7 @@ fun Hint(text: String, action: String = "", onClick: () -> Unit = {}) =
 @Composable
 fun Title(text: String, subtitle: String = "") =
     Column {
-        Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        BarTitle(text)
         if (subtitle.isNotEmpty()) {
             Text(subtitle, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)

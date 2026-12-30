@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -72,7 +73,7 @@ fun HeadsetScreen(app: ShokzApp, actions: Actions) {
         GlassPage({
             if (selected.isNotEmpty()) {
                 GlassTopBar(
-                    title = { Text(resources.getString(R.string.selected_count, selected.size), maxLines = 1) },
+                    title = { BarTitle(resources.getString(R.string.selected_count, selected.size)) },
                     navigation = { IconButton({ selected.clear() }) { Icon(Icons.Default.Close, resources.getString(R.string.cancel_selection)) } },
                 )
                 // Below the title: translated labels do not fit beside it.
@@ -136,7 +137,8 @@ fun HeadsetScreen(app: ShokzApp, actions: Actions) {
                     PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 80.dp),
             ) {
                 item {
-                    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp).tourTarget("device"), shape = RoundedCornerShape(24.dp)) {
+                    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp).tourTarget("device"), shape = RoundedCornerShape(24.dp),
+                        colors = CardDefaults.cardColors(Color(0x8C252E3B))) {
                         Column(Modifier.padding(16.dp)) {
                             Text(device.title, style = MaterialTheme.typography.titleSmall)
                             if (device.free != null && device.total != null && device.total > 0) {
@@ -196,7 +198,7 @@ fun HeadsetScreen(app: ShokzApp, actions: Actions) {
         if (available && selected.isEmpty()) {
             GlassBox(
                 Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = LocalBottomBars.current + 12.dp).tourTarget("addmp3"),
-                tint = Color(0x7319B8B8),
+                tint = ACCENT_GLASS,
             ) {
                 TextButton({ actions.importFiles(files.path) }, Modifier.height(56.dp)) {
                     Icon(Icons.Default.Add, null, tint = Color.White)

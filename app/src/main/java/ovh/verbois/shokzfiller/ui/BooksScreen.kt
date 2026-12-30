@@ -2,6 +2,7 @@ package ovh.verbois.shokzfiller.ui
 
 import androidx.compose.foundation.layout.Box
 import ovh.verbois.shokzfiller.data.Cover
+import ovh.verbois.shokzfiller.data.songCover
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -46,7 +47,7 @@ fun BooksScreen(app: ShokzApp, actions: Actions) {
             if (books.searching) {
                 SearchBar(books.query, stringResource(R.string.title_or_author), { books.query = it }, { books.show(0) }, books::closeSearch)
             } else {
-                GlassTopBar(title = { Text(stringResource(R.string.audiobookshelf), maxLines = 1) }, navigation = { Logo() }) {
+                GlassTopBar(title = { BarTitle(stringResource(R.string.audiobookshelf)) }, navigation = { Logo() }) {
                     if (connection != null) {
                         IconButton({ books.searching = true }) { Icon(Icons.Default.Search, stringResource(R.string.search)) }
                         OverflowMenu(listOf(MenuItem(stringResource(R.string.refresh)) { books.show(books.number, force = true) }))
@@ -123,6 +124,22 @@ fun bookCover(app: ShokzApp, id: String): Cover? =
     app.connection.value?.let { server ->
         val (url, headers) = server.cover(id)
         Cover("book:${server.server}:$id", url, headers)
+    }
+
+/** The cover of what the player holds, from its identity. */
+fun playerCover(app: ShokzApp, id: String): Cover? =
+    when {
+        id.startsWith("song:") -> songCover(id.removePrefix("song:"))
+        id.startsWith("book:") -> bookCover(app, id.removePrefix("book:"))
+        else -> null
+    }
+
+/** The same in high definition; not every video has one. */
+fun largeCover(id: String): Cover? =
+    if (id.startsWith("song:")) {
+        Cover("large:$id", "https://i.ytimg.com/vi/${id.removePrefix("song:")}/maxresdefault.jpg")
+    } else {
+        null
     }
 
 /** What will be spoken, shown before the export. */

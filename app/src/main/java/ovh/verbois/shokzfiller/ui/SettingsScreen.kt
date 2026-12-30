@@ -182,7 +182,7 @@ fun SettingsScreen(app: ShokzApp, actions: Actions, onClose: () -> Unit) {
             GlassPage({
                 GlassTopBar(
                     title = {
-                        Text(stringResource(if (twoPane) R.string.settings else part?.title ?: R.string.settings), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        BarTitle(stringResource(if (twoPane) R.string.settings else part?.title ?: R.string.settings))
                     },
                     navigation = {
                         IconButton(back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
@@ -248,7 +248,7 @@ private fun Index(app: ShokzApp, draft: Config, shown: Part?, open: (Part) -> Un
                 ListItemDefaults.colors(
                     containerColor =
                         if (part == shown) MaterialTheme.colorScheme.secondaryContainer
-                        else MaterialTheme.colorScheme.surface),
+                        else androidx.compose.ui.graphics.Color.Transparent),
         )
 
     Column(Modifier.tourTarget("accounts")) {
@@ -442,7 +442,7 @@ private fun Announcements(app: ShokzApp, draft: Config, onChange: (Config) -> Un
     OutlinedButton(
         {
             app.player.toggle(
-                Playable(id, resources.getString(R.string.voice_preview, voice.label)) { _ ->
+                Playable(id, resources.getString(R.string.voice_preview, voice.label), inSystem = false) { _ ->
                     val output = File(context.cacheDir, "listen/preview.wav").apply { parentFile?.mkdirs() }
                     app.speech.synthesize(voice.sample, voice, books.rate, output)
                     Source.Local(output)
