@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The original source code is now available under MIT. The combined APK is distributed under GPL-3.0.
+
 ## 2026.53.8 - 2026-12-30
 
 - Pages now slide along with the bottom navigation when you switch between them, passing behind its glass.

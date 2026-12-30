@@ -40,6 +40,8 @@
   "store": "La aplicación no está en ninguna tienda. Se actualiza desde las versiones de GitHub tras comprobar el archivo, y pregunta antes. La interfaz sigue el idioma del teléfono: español, inglés, francés, neerlandés o alemán.",
   "guide": "Guía de instalación",
   "license": "Licencia",
+  "license_source": "Código fuente con licencia",
+  "license_apk": "APK distribuido bajo la licencia",
   "support": "Apoya el proyecto",
   "support_alt": "Apoya el proyecto en Buy Me a Coffee",
   "independent": "Proyecto independiente, sin relación con Shokz ni YouTube.",

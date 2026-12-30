@@ -195,7 +195,7 @@
     <string name="settings_local_description">Audio für Dateien, die du vom Handy importierst</string>
     <string name="settings_music_description">Konto, Charts und Audio</string>
     <string name="settings_updates_description">Nach neuen App-Versionen suchen</string>
-    <string name="shokz_filler_is_free_software_gpl_3">Shokz Filler ist freie Software unter der GPL-3.0. Die App enthält yt-dlp, ffmpeg, QuickJS, Python und sherpa-onnx.</string>
+    <string name="licensing_summary">Der ursprüngliche Quellcode steht unter der MIT-Lizenz. Die APK wird unter GPL-3.0 vertrieben, da sie youtubedl-android enthält.</string>
     <string name="shokz_filler_updated_to">Shokz Filler wurde auf %1$s aktualisiert</string>
     <string name="signed_in_as">Angemeldet als %1$s</string>
     <string name="skip">Überspringen</string>

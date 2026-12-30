@@ -575,7 +575,7 @@ private fun About() {
         Modifier.fillMaxWidth(),
     ) { Text(stringResource(R.string.what_new)) }
     Button({ browser.openUri(SUPPORT_URL) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.buy_me_a_coffee)) }
-    Caption(stringResource(R.string.shokz_filler_is_free_software_gpl_3))
+    Caption(stringResource(R.string.licensing_summary))
     changelog?.let { text ->
         GlassAlertDialog(
             onDismissRequest = { changelog = null },

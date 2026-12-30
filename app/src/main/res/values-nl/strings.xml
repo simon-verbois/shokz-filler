@@ -195,7 +195,7 @@
     <string name="settings_local_description">Audio van bestanden die je vanaf je telefoon importeert</string>
     <string name="settings_music_description">Account, hitlijsten en audio</string>
     <string name="settings_updates_description">Zoeken naar nieuwe appversies</string>
-    <string name="shokz_filler_is_free_software_gpl_3">Shokz Filler is vrije software onder de GPL-3.0-licentie. Het bevat yt-dlp, ffmpeg, QuickJS, Python en sherpa-onnx.</string>
+    <string name="licensing_summary">De oorspronkelijke broncode is beschikbaar onder de MIT-licentie. De APK wordt verspreid onder GPL-3.0 omdat deze youtubedl-android bevat.</string>
     <string name="shokz_filler_updated_to">Shokz Filler bijgewerkt naar %1$s</string>
     <string name="signed_in_as">Aangemeld als %1$s</string>
     <string name="skip">Overslaan</string>

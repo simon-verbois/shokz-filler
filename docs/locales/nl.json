@@ -40,6 +40,8 @@
   "store": "De app staat in geen enkele appwinkel. Ze werkt zichzelf bij via GitHub-releases, controleert eerst het bestand en vraagt om bevestiging. De interface volgt de taal van je telefoon: Nederlands, Engels, Frans, Duits of Spaans.",
   "guide": "Installatiehandleiding",
   "license": "Licentie",
+  "license_source": "Broncode onder de licentie",
+  "license_apk": "APK verspreid onder de licentie",
   "support": "Steun het project",
   "support_alt": "Steun het project via Buy Me a Coffee",
   "independent": "Onafhankelijk project, niet verbonden aan Shokz of YouTube.",

@@ -14,7 +14,7 @@
 </div>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License: GPL-3.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="Source license: MIT"></a>
   <a href="#prerequisites"><img src="https://img.shields.io/badge/Android-8.0%2B-3ddc84" alt="Android 8.0 or newer"></a>
   <a href="https://github.com/simon-verbois/shokz-filler-android/releases/latest"><img src="https://img.shields.io/github/v/release/simon-verbois/shokz-filler-android" alt="Latest release"></a>
 </p>
@@ -119,9 +119,10 @@ your Android version, device and the message shown. To propose a change, set up 
 
 ## License
 
-Distributed under [GPL-3.0](LICENSE), required by
-[youtubedl-android](https://github.com/yausername/youtubedl-android), which ships Python, yt-dlp,
-ffmpeg and QuickJS in the APK.
+The original Shokz Filler source code is available under the [MIT License](LICENSE).
+The combined APK is distributed under [GPL-3.0](LICENSES/GPL-3.0.txt) because it links
+[youtubedl-android](https://github.com/yausername/youtubedl-android). Bundled dependencies
+retain their own licenses.
 
 ## Support the project
 
