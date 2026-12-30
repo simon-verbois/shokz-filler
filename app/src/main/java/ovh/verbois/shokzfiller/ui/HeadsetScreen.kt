@@ -120,6 +120,8 @@ fun HeadsetScreen(app: ShokzApp, actions: Actions) {
         }) {
             val device = files.device
             val padding = LocalListPadding.current
+            // Chosen but not looked at yet: no need to ask for it for an instant.
+            if (device == null && tree != null) return@GlassPage
             if (device == null || !device.available) {
                 Column(Modifier.padding(padding).tourTarget("device")) {
                     Hint(

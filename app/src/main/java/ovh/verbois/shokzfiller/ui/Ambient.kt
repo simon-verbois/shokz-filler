@@ -147,17 +147,20 @@ fun rememberAmbient(): Ambient {
 }
 
 /** Where this would be without [shift]: what is painted for that place is kept while a bar moves. */
-internal fun LayoutCoordinates.restingPlace(shift: () -> Float): IntOffset =
-    (positionInWindow() - Offset(0f, shift())).round()
+internal fun LayoutCoordinates.restingPlace(shift: () -> Offset): IntOffset =
+    (positionInWindow() - shift()).round()
+
+/** Keeps this still in the window while the page around it slides by [shift]. */
+internal fun Modifier.still(shift: () -> Offset): Modifier = graphicsLayer { translationX = -shift().x }
 
 /** Paints the page's lights, wherever this is placed in the window. */
 @Composable
 fun Modifier.ambient(): Modifier {
     val ambient = rememberAmbient()
-    var origin by remember { mutableStateOf(Offset.Zero) }
-    return onGloballyPositioned { origin = it.positionInWindow() }
+    var origin by remember { mutableStateOf(IntOffset.Zero) }
+    return onGloballyPositioned { origin = it.positionInWindow().round() }
         .drawWithCache {
-            val brush = ShaderBrush(ambient.shader(origin))
+            val brush = ShaderBrush(ambient.shader(origin.toOffset()))
             onDrawBehind { drawRect(brush) }
         }
 }
@@ -165,18 +168,15 @@ fun Modifier.ambient(): Modifier {
 /**
  * The page painted again over the end of a list, stronger towards the edge of the screen: rows
  * dissolve under the bars without a flat band cutting the lights. No offscreen layer is needed.
- * [alpha] is read while drawing.
  */
 @Composable
-fun EdgeFade(height: Dp, modifier: Modifier, alpha: () -> Float, vararg stops: Pair<Float, Float>) {
+fun EdgeFade(height: Dp, modifier: Modifier, vararg stops: Pair<Float, Float>) {
     val ambient = rememberAmbient()
+    val shift = LocalPaneShift.current
     var origin by remember { mutableStateOf(IntOffset.Zero) }
     Box(
         modifier.fillMaxWidth().height(height)
-            .graphicsLayer {
-                this.alpha = alpha()
-                compositingStrategy = CompositingStrategy.ModulateAlpha
-            }
+            .still(shift)
             .onGloballyPositioned { origin = it.positionInWindow().round() }
             .drawWithCache {
                 val brush = ShaderBrush(ambient.fade(origin.toOffset(), size, stops))

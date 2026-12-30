@@ -1,6 +1,9 @@
 package ovh.verbois.shokzfiller.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.TextField
@@ -216,12 +219,19 @@ private fun PagerTabs(
     val scope = rememberCoroutineScope()
     val retreat = LocalBarRetreat.current
     LaunchedEffect(pager.currentPage) { retreat?.show() }
-    GlassTabs(
-        titles, pager.currentPage, modifier,
-        position = { pager.currentPage + pager.currentPageOffsetFraction },
-        fixed = fixed,
-    ) {
-        if (pager.currentPage == it) reselected(it) else scope.launch { pager.animateScrollToPage(it) }
+    // Picked in the bar, the lens goes there on its own spring, as in the bottom navigation; under a
+    // finger swiping the pages, it follows them, and leaves from there when they are let go.
+    val lens = remember { Animatable(pager.currentPage.toFloat()) }
+    val swiped by pager.interactionSource.collectIsDraggedAsState()
+    LaunchedEffect(swiped, pager.targetPage) {
+        if (swiped) {
+            snapshotFlow { pager.currentPage + pager.currentPageOffsetFraction }.collect { lens.snapTo(it) }
+        } else {
+            lens.animateTo(pager.targetPage.toFloat(), LENS_SPRING)
+        }
+    }
+    GlassTabs(titles, pager.targetPage, modifier, lens, fixed) {
+        if (pager.targetPage == it) reselected(it) else scope.launch { pager.animateScrollToPage(it, animationSpec = PAGE_SLIDE) }
     }
 }
 

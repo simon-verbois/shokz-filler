@@ -27,10 +27,12 @@ import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.layout.onGloballyPositioned
 import android.graphics.BlurMaskFilter
+import android.os.Build
 import kotlin.math.roundToInt
 import kotlin.math.floor
 import androidx.compose.ui.util.lerp
@@ -48,14 +50,18 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.State
 import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -118,23 +124,23 @@ val LocalListPadding = compositionLocalOf { PaddingValues() }
 val capsule = RoundedCornerShape(percent = 50)
 
 /** How far a moving bar is from its place, in pixels: its panes keep the lights of that place. */
-val LocalPaneShift = staticCompositionLocalOf<() -> Float> { { 0f } }
+val LocalPaneShift = staticCompositionLocalOf<() -> Offset> { { Offset.Zero } }
 
 /** Veils laid over the page's lights; menus and dialogs hold text over anything, so theirs is opaque. */
 val GLASS = Color(0x4D162036)
 val DENSE_GLASS = Color(0xFF182136)
 val ACCENT_GLASS = Color(0xF017626A)
 
-/** How much of the lists a pane hides: the fades of [GlassPage] have already dimmed them. */
-private const val PANE = 0.92f
+/** Over what a pane bends, which is already dimmed. */
+private val CLEAR_GLASS = Color(0x33162036)
 
 /**
- * A pane of glass, painted from the page's lights and never from what scrolls underneath: nothing
- * is recomputed while a list moves. [live] panes bring their own background (see DockRefraction)
- * and keep still under the finger; the others swell a little.
+ * A pane of glass. In a floating bar (see [LocalRefraction]) it bends and blurs what passes
+ * underneath; anywhere else it is painted from the page's lights, and nothing is recomputed while
+ * a list moves. It swells a little under the finger unless [still].
  */
 @Composable
-fun Modifier.glass(shape: RoundedCornerShape = capsule, tint: Color = GLASS, live: Boolean = false): Modifier {
+fun Modifier.glass(shape: RoundedCornerShape = capsule, tint: Color = GLASS, still: Boolean = false): Modifier {
     val ambient = rememberAmbient()
     val shift = LocalPaneShift.current
     var origin by remember { mutableStateOf(IntOffset.Zero) }
@@ -143,8 +149,11 @@ fun Modifier.glass(shape: RoundedCornerShape = capsule, tint: Color = GLASS, liv
     val press = animateFloatAsState(
         if (pressed.value) 1f else 0f, spring(dampingRatio = 0.55f, stiffness = 420f), label = "glass press")
     val dense = tint.alpha > 0.9f
+    val refraction = LocalRefraction.current.takeIf { tint == GLASS }
+    val live = refraction != null
+    val bent = if (refraction != null && Build.VERSION.SDK_INT >= 33) refraction.pane() else Modifier
     val swell =
-        if (live || tint == DENSE_GLASS) {
+        if (still || tint == DENSE_GLASS) {
             Modifier
         } else {
             Modifier.graphicsLayer {
@@ -164,7 +173,7 @@ fun Modifier.glass(shape: RoundedCornerShape = capsule, tint: Color = GLASS, liv
                 pressed.value = false
             }
         }
-    }.then(swell).onGloballyPositioned { origin = it.restingPlace(shift) }.drawWithCache {
+    }.then(swell).then(bent).onGloballyPositioned { origin = it.restingPlace(shift) }.drawWithCache {
         val width = size.width
         val height = size.height
         val outline = shape.createOutline(size, layoutDirection, this)
@@ -203,8 +212,8 @@ fun Modifier.glass(shape: RoundedCornerShape = capsule, tint: Color = GLASS, liv
                 }
                 clipPath(path) {
                     val area = Size(width, height)
-                    if (lights != null) drawRect(lights, size = area, alpha = PANE)
-                    drawRect(tint, size = area)
+                    if (lights != null) drawRect(lights, size = area)
+                    drawRect(if (live) CLEAR_GLASS else tint, size = area)
                     drawRect(sheen, size = area)
                     // Strokes straddle the edge and lose their outer half to the clip.
                     if (!dense) glow.forEach { drawOutline(outline, Color.White.copy(alpha = 0.014f), style = it) }
@@ -214,7 +223,7 @@ fun Modifier.glass(shape: RoundedCornerShape = capsule, tint: Color = GLASS, liv
         }
         onDrawBehind {
             translate(-margin.toFloat(), -margin.toFloat()) { drawLayer(pane) }
-            val light = press.value.coerceIn(0f, 1f)
+            val light = if (still) 0f else press.value.coerceIn(0f, 1f)
             if (light > 0.01f) {
                 val radius = 70.dp.toPx()
                 clipPath(path) {
@@ -233,11 +242,11 @@ fun GlassBox(
     modifier: Modifier = Modifier,
     shape: RoundedCornerShape = capsule,
     tint: Color = GLASS,
-    live: Boolean = false,
+    still: Boolean = false,
     content: @Composable () -> Unit,
 ) =
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-        Box(modifier.glass(shape, tint, live), propagateMinConstraints = true) { content() }
+        Box(modifier.glass(shape, tint, still), propagateMinConstraints = true) { content() }
     }
 
 /**
@@ -264,26 +273,34 @@ fun GlassPage(
             if (tabs != null && retreat.away && !touring) 1f else 0f,
             spring(Spring.DampingRatioNoBouncy, stiffness = 500f), label = "tabs")
     var travel by remember { mutableStateOf(0) }
+    val refraction = rememberRefraction()
+    val status = with(density) { WindowInsets.statusBars.getTop(this).toDp() }
     // Once invisible, they go right out of the window: nothing must take the taps between the bars.
-    val shift: () -> Float = remember { { if (away.value >= 1f) -10f * travel else -away.value * travel } }
+    val tuck: () -> Float = remember { { if (away.value >= 1f) -10f * travel else -away.value * travel } }
+    val slide = LocalPaneShift.current
+    val shift: () -> Offset = remember(slide) { { slide() + Offset(0f, tuck()) } }
     SubcomposeLayout(modifier.fillMaxSize()) { constraints ->
         val loose = constraints.copy(minHeight = 0)
         val bar =
             subcompose("header") {
-                Column(
-                    Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    content = header,
-                )
+                CompositionLocalProvider(LocalRefraction provides refraction) {
+                    Column(
+                        Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        content = header,
+                    )
+                }
             }.single().measure(loose)
         val row =
             tabs?.let {
                 subcompose("tabs") {
-                    CompositionLocalProvider(LocalPaneShift provides shift, LocalBarRetreat provides retreat) {
+                    CompositionLocalProvider(
+                        LocalPaneShift provides shift, LocalBarRetreat provides retreat, LocalRefraction provides refraction,
+                    ) {
                         Box(
                             Modifier.fillMaxWidth()
                                 .graphicsLayer {
-                                    translationY = shift()
+                                    translationY = tuck()
                                     alpha = 1f - away.value
                                 }
                                 .onSizeChanged { size -> travel = size.height }
@@ -293,22 +310,22 @@ fun GlassPage(
                     }
                 }.single().measure(loose)
             }
-        val short = bar.height.toDp()
         val top = (bar.height + (row?.height ?: 0)).toDp()
         val page =
             subcompose("page") {
-                Box(Modifier.fillMaxSize()) {
+                Box(Modifier.fillMaxSize().then(refraction?.behind ?: Modifier)) {
                     CompositionLocalProvider(
                         LocalListPadding provides PaddingValues(top = top + 8.dp, bottom = bottom + 8.dp),
                         // A page may be the root of its own window, with nothing above to set the text colour.
                         LocalContentColor provides MaterialTheme.colorScheme.onBackground,
                     ) {
-                        Box(Modifier.fillMaxSize().nestedScroll(retreat).ambient()) { content() }
+                        Box(Modifier.fillMaxSize().still(slide).ambient())
+                        Box(Modifier.fillMaxSize().nestedScroll(retreat)) { content() }
                     }
-                    // Rows dissolve under the bars rather than showing through them.
-                    TopFade(top) { 1f - away.value }
-                    if (row != null) TopFade(short) { away.value }
-                    EdgeFade(bottom + 14.dp, Modifier.align(Alignment.BottomCenter), { 1f }, 0f to 0f, 0.35f to 0.72f, 1f to 0.94f)
+                    // As in Arche: rows pass whole between the panes, and only dissolve behind the
+                    // status bar and under the bars at the bottom.
+                    EdgeFade(status + 24.dp, Modifier, 0f to 1f, 1f to 0f)
+                    EdgeFade(bottom + 8.dp, Modifier.align(Alignment.BottomCenter), 0f to 0f, 0.4f to 0.82f, 1f to 0.94f)
                 }
             }.single().measure(constraints)
         layout(page.width, page.height) {
@@ -319,9 +336,8 @@ fun GlassPage(
     }
 }
 
-@Composable
-private fun TopFade(header: Dp, alpha: () -> Float) =
-    EdgeFade(header + 14.dp, Modifier, alpha, 0f to 1f, 0.45f to 0.94f, 0.75f to 0.7f, 1f to 0f)
+/** Keeps text readable over whatever passes behind clear glass. */
+private val HALO = Shadow(Color(0xB0000000), blurRadius = 12f)
 
 /** The name of a page: one that is too long for the bar gets a little smaller before it is cut. */
 @Composable
@@ -329,6 +345,7 @@ fun BarTitle(text: String) =
     Text(
         text,
         autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = LocalTextStyle.current.fontSize, stepSize = 0.5.sp),
+        style = LocalTextStyle.current.copy(shadow = HALO),
         maxLines = 1,
         softWrap = false,
         overflow = TextOverflow.Ellipsis,
@@ -363,25 +380,30 @@ fun GlassTopBar(
     }
 
 /**
- * Entries under one sliding lens marking the current one. [position] is read while drawing, and may
- * lie between two entries: the lens then stretches from one to the other like a drop. With
- * [onDrag], the lens can also be pulled along with the finger.
+ * Entries under one sliding [lens] marking the current one. Between two entries, it stretches from
+ * one to the other like a drop. With [onDrop], it can also be pulled along with the finger, and
+ * tells which entry it was left on.
  */
 @Composable
 fun LensRow(
     count: Int,
-    position: () -> Float,
+    selected: Int,
+    lens: Animatable<Float, AnimationVector1D>,
     modifier: Modifier = Modifier,
     arrangement: Arrangement.Horizontal = Arrangement.Start,
-    onDrag: ((Int) -> Unit)? = null,
+    onDrop: ((Int) -> Unit)? = null,
     item: @Composable RowScope.(Int, Modifier) -> Unit,
 ) {
     // Left and right edges of each entry inside the row.
     val bounds = remember { mutableStateMapOf<Int, Pair<Float, Float>>() }
-    var finger by remember { mutableStateOf<Float?>(null) }
-    val select by rememberUpdatedState(onDrag)
+    val drop by rememberUpdatedState(onDrop)
+    val current by rememberUpdatedState(selected)
+    val scope = rememberCoroutineScope()
+    fun back() {
+        scope.launch { lens.animateTo(current.toFloat(), LENS_SPRING) }
+    }
     fun under(x: Float): Float {
-        if (bounds.size < count) return position()
+        if (bounds.size < count) return lens.value
         val first = bounds.getValue(0)
         var previous = (first.first + first.second) / 2
         if (x <= previous) return 0f
@@ -394,25 +416,23 @@ fun LensRow(
         return count - 1f
     }
     val drag =
-        if (onDrag == null) {
+        if (onDrop == null) {
             Modifier
         } else {
             Modifier.pointerInput(count) {
                 detectHorizontalDragGestures(
-                    onDragEnd = {
-                        finger?.let { select?.invoke(under(it).roundToInt()) }
-                        finger = null
-                    },
-                    onDragCancel = { finger = null },
+                    // From where the finger left it, without going back to the current entry first.
+                    onDragEnd = { lens.value.roundToInt().let { if (it == current) back() else drop?.invoke(it) } },
+                    onDragCancel = { back() },
                 ) { change, _ ->
                     change.consume()
-                    finger = change.position.x
+                    scope.launch { lens.snapTo(under(change.position.x)) }
                 }
             }
         }
     Row(
         modifier.then(drag).drawBehind {
-            val at = finger?.let(::under) ?: position()
+            val at = lens.value
             val from = floor(at).toInt().coerceIn(0, count - 1)
             val start = bounds[from] ?: return@drawBehind
             val end = bounds[(from + 1).coerceAtMost(count - 1)] ?: start
@@ -437,10 +457,16 @@ fun LensRow(
     }
 }
 
-/** A springy slide of the lens to [index]. */
+/** How the lens slides from one entry to another. */
+val LENS_SPRING = spring<Float>(dampingRatio = 0.75f, stiffness = 260f)
+
+/** A lens that slides to [selected] on its spring, whatever the page does. */
 @Composable
-fun lensPosition(index: Int): State<Float> =
-    animateFloatAsState(index.toFloat(), spring(dampingRatio = 0.75f, stiffness = 260f), label = "lens")
+fun rememberLens(selected: Int): Animatable<Float, AnimationVector1D> {
+    val lens = remember { Animatable(selected.toFloat()) }
+    LaunchedEffect(selected) { lens.animateTo(selected.toFloat(), LENS_SPRING) }
+    return lens
+}
 
 /** Segmented tabs in one capsule, with equal space for each when [fixed] is set. */
 @Composable
@@ -448,12 +474,11 @@ fun GlassTabs(
     titles: List<String>,
     selected: Int,
     modifier: Modifier = Modifier,
-    position: (() -> Float)? = null,
+    lens: Animatable<Float, AnimationVector1D> = rememberLens(selected),
     fixed: Boolean = false,
     onSelect: (Int) -> Unit,
 ) =
-    GlassBox(modifier.fillMaxWidth()) {
-        val slide = lensPosition(selected)
+    GlassBox(modifier.fillMaxWidth(), still = true) {
         BoxWithConstraints(Modifier.padding(if (fixed) 2.dp else 4.dp)) {
             val row =
                 if (fixed) {
@@ -461,7 +486,7 @@ fun GlassTabs(
                 } else {
                     Modifier.horizontalScroll(rememberScrollState()).widthIn(min = maxWidth)
                 }
-            LensRow(titles.size, position ?: { slide.value }, row, Arrangement.SpaceBetween) { i, placed ->
+            LensRow(titles.size, selected, lens, row, Arrangement.SpaceBetween, onDrop = onSelect.takeIf { fixed }) { i, placed ->
                 val tab = if (fixed) placed.weight(1f).fillMaxHeight() else placed
                 Box(
                     tab.clip(capsule).selectable(i == selected, role = Role.Tab) { onSelect(i) }
@@ -471,7 +496,7 @@ fun GlassTabs(
                     Text(
                         titles[i],
                         color = if (i == selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                        style = if (fixed) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
+                        style = (if (fixed) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge).copy(shadow = HALO),
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
                         maxLines = if (fixed) Int.MAX_VALUE else 1,

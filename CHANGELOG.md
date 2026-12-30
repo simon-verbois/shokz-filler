@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Pages now slide along with the bottom navigation when you switch between them, passing behind its glass.
+- Pulling the bottom navigation's highlight and letting go carries on from your finger instead of jumping back first.
+- Rows now pass whole between the bars at the top, bend and blur under their glass, and only dissolve behind the status bar and under the bottom bar.
+- The tabs of the YT Music page move like the bottom navigation: the highlight springs to the tab you pick and can be pulled there.
+- In Android's media controls, Stop now comes after Pause, as in the app.
+- The Headset page no longer asks for an instant to choose a headset that is already set.
+
 ## 2026.53.7 - 2026-12-30
 
 - On the YT Music page, the tabs under the title slide away while you scroll down a list and come back as soon as you scroll up.

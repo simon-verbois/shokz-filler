@@ -183,7 +183,7 @@ private fun Home(
     val running = remember { app.queue.items.map { list -> list.count { it.stage.active } }.distinctUntilChanged() }
     val active by running.collectAsState(0)
     val wide = windowWidth() >= RAIL_WIDTH
-    val dockRefraction = rememberDockRefraction(!wide)
+    val dockRefraction = rememberRefraction(!wide)
     val items =
         listOf(
             Triple(Page.Music, R.drawable.ic_music, stringResource(R.string.yt_music)),
@@ -210,7 +210,7 @@ private fun Home(
     val density = LocalDensity.current
     var bars by remember { mutableStateOf(0) }
     val current = items.indexOfFirst { it.first == page }.coerceAtLeast(0)
-    val slide = lensPosition(current)
+    val lens = rememberLens(current)
 
     Row(Modifier.fillMaxSize().then(if (wide) Modifier.ambient() else Modifier)) {
         if (wide) {
@@ -242,14 +242,18 @@ private fun Home(
                 Modifier
             }
         Box(Modifier.weight(1f).fillMaxHeight().then(insets)) {
-            Box(Modifier.fillMaxHeight().readable().then(dockRefraction?.source ?: Modifier)) {
+            Box(Modifier.fillMaxHeight().readable().then(dockRefraction?.behind ?: Modifier)) {
                 CompositionLocalProvider(LocalBottomBars provides with(density) { bars.toDp() }) {
-                    pages.SaveableStateProvider(page.name) {
-                        when (page) {
-                            Page.Books -> BooksScreen(app, actions)
-                            Page.Headset -> HeadsetScreen(app, actions)
-                            Page.Transfers -> TransfersScreen(app, actions)
-                            else -> MusicScreen(app, actions)
+                    // Beside the rail, whose lens does not slide, pages replace each other.
+                    PageSlide(current, slide = !wide, Modifier.fillMaxSize()) { i ->
+                        val shown = items[i].first
+                        pages.SaveableStateProvider(shown.name) {
+                            when (shown) {
+                                Page.Books -> BooksScreen(app, actions)
+                                Page.Headset -> HeadsetScreen(app, actions)
+                                Page.Transfers -> TransfersScreen(app, actions)
+                                else -> MusicScreen(app, actions)
+                            }
                         }
                     }
                 }
@@ -274,22 +278,15 @@ private fun Home(
                 Message(app)
                 PlayerBar(app)
                 if (!wide) {
-                    GlassBox(
-                        Modifier.fillMaxWidth().tourTarget("navigation").then(dockRefraction?.backdrop ?: Modifier),
-                        tint = if (dockRefraction == null) GLASS else Color(0x33162036),
-                        live = dockRefraction != null,
-                    ) {
-                        LensRow(
-                            items.size,
-                            { slide.value },
-                            Modifier.padding(3.dp),
-                            onDrag = { onPage(items[it].first) },
-                        ) { i, placed ->
-                            val (target, drawable, text) = items[i]
-                            Destination(
-                                page == target, { onPage(target) }, { icon(target, drawable) }, { label(text) },
-                                placed.weight(1f), verticalPadding = 3.dp,
-                            )
+                    CompositionLocalProvider(LocalRefraction provides dockRefraction) {
+                        GlassBox(Modifier.fillMaxWidth().tourTarget("navigation"), still = true) {
+                            LensRow(items.size, current, lens, Modifier.padding(3.dp), onDrop = { onPage(items[it].first) }) { i, placed ->
+                                val (target, drawable, text) = items[i]
+                                Destination(
+                                    page == target, { onPage(target) }, { icon(target, drawable) }, { label(text) },
+                                    placed.weight(1f), verticalPadding = 3.dp,
+                                )
+                            }
                         }
                     }
                 }

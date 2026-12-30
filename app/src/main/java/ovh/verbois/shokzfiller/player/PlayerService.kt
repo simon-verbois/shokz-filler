@@ -13,6 +13,7 @@ import android.graphics.drawable.Icon
 import android.media.MediaMetadata
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
+import android.os.Bundle
 import android.os.IBinder
 import android.os.SystemClock
 import androidx.core.app.ServiceCompat
@@ -62,10 +63,12 @@ class PlayerService : Service() {
 
                 override fun onSeekTo(position: Long) = app.player.seek(position.toInt())
 
-                override fun onCustomAction(action: String, extras: android.os.Bundle?) {
+                override fun onCustomAction(action: String, extras: Bundle?) {
                     if (action == STOP) app.player.stop()
                 }
             })
+        // Without a previous track, Android would put Stop in its place, before Pause: the app shows it after.
+        session.setExtras(Bundle().apply { putBoolean("android.media.playback.ALWAYS_RESERVE_SPACE_FOR.ACTION_SKIP_TO_PREVIOUS", true) })
         session.isActive = true
         scope.launch { app.player.state.collect(::update) }
     }
