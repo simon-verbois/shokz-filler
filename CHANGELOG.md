@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2026.53.7 - 2026-12-30
+
 - On the YT Music page, the tabs under the title slide away while you scroll down a list and come back as soon as you scroll up.
 - The update window is tidier: its buttons sit together, the download shows its progress across the full width, and nothing shows through it.
 - Switching pages no longer flashes the list over the title bar for an instant.
