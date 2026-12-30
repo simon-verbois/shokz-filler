@@ -482,7 +482,7 @@ fun GlassTabs(
         BoxWithConstraints(Modifier.padding(if (fixed) 2.dp else 4.dp)) {
             val row =
                 if (fixed) {
-                    Modifier.fillMaxWidth().heightIn(min = 48.dp).height(IntrinsicSize.Min)
+                    Modifier.fillMaxWidth().heightIn(min = 38.dp).height(IntrinsicSize.Min)
                 } else {
                     Modifier.horizontalScroll(rememberScrollState()).widthIn(min = maxWidth)
                 }
@@ -490,7 +490,7 @@ fun GlassTabs(
                 val tab = if (fixed) placed.weight(1f).fillMaxHeight() else placed
                 Box(
                     tab.clip(capsule).selectable(i == selected, role = Role.Tab) { onSelect(i) }
-                        .padding(horizontal = if (fixed) 6.dp else 18.dp, vertical = if (fixed) 3.dp else 11.dp),
+                        .padding(horizontal = if (fixed) 6.dp else 18.dp, vertical = if (fixed) 2.dp else 11.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(

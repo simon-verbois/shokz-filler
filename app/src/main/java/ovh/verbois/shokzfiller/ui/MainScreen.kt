@@ -31,6 +31,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -351,13 +352,19 @@ fun PlayerBar(app: ShokzApp) {
     val state by app.player.state.collectAsState()
     val id = state.id ?: return
     val cover = playerCover(app, id)
+    val progressHeight = with(LocalDensity.current) {
+        MaterialTheme.typography.labelSmall.lineHeight.toDp().coerceAtLeast(24.dp)
+    }
+    val loading = state.loading
+    val canPlay = loading == null && state.error.isEmpty()
+    val showTimeline = canPlay && state.duration > 0
     GlassBox(Modifier.fillMaxWidth(), RoundedCornerShape(22.dp)) {
         Row(
             Modifier.fillMaxWidth().padding(start = 8.dp, end = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Artwork(app, cover, size = 32.dp, shape = androidx.compose.foundation.shape.CircleShape)
-            Column(Modifier.weight(1f).padding(start = 8.dp, top = 5.dp, bottom = 3.dp)) {
+            Column(Modifier.weight(1f).padding(start = 8.dp, top = 2.dp, bottom = 2.dp)) {
                 Text(
                     state.error.ifEmpty { listOf(state.title, state.artist).filter { it.isNotEmpty() }.joinToString(" — ") },
                     style = MaterialTheme.typography.bodyMedium,
@@ -366,45 +373,49 @@ fun PlayerBar(app: ShokzApp) {
                     overflow = TextOverflow.Ellipsis,
                     color = if (state.error.isEmpty()) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error,
                 )
-                val loading = state.loading
-                if (loading != null) {
-                    LinearProgressIndicator({ loading }, Modifier.fillMaxWidth().padding(top = 4.dp))
-                } else if (state.error.isEmpty() && state.duration > 0) {
-                    var dragged by remember(id) { mutableStateOf<Float?>(null) }
-                    val interaction = remember { MutableInteractionSource() }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(time(dragged?.toInt() ?: state.position), style = MaterialTheme.typography.labelSmall)
-                        Slider(
-                            value = dragged ?: state.position.toFloat(),
-                            onValueChange = { dragged = it },
-                            onValueChangeFinished = {
-                                dragged?.let { app.player.seek(it.toInt()) }
-                                dragged = null
-                            },
-                            valueRange = 0f..state.duration.toFloat(),
-                            modifier = Modifier.weight(1f).padding(horizontal = 6.dp),
-                            interactionSource = interaction,
-                            thumb = { SliderDefaults.Thumb(interaction, thumbSize = DpSize(4.dp, 16.dp)) },
-                            track = {
-                                SliderDefaults.Track(
-                                    it, Modifier.height(4.dp), drawStopIndicator = null, thumbTrackGapSize = 2.dp,
-                                )
-                            },
-                        )
-                        Text(time(state.duration), style = MaterialTheme.typography.labelSmall)
+                // Loading and playback share the same space so starting audio never moves the list.
+                Box(Modifier.fillMaxWidth().height(progressHeight), contentAlignment = Alignment.CenterStart) {
+                    if (loading != null) {
+                        LinearProgressIndicator({ loading }, Modifier.fillMaxWidth())
+                    } else if (showTimeline) {
+                        var dragged by remember(id) { mutableStateOf<Float?>(null) }
+                        val interaction = remember { MutableInteractionSource() }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(time(dragged?.toInt() ?: state.position), style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                            Slider(
+                                value = dragged ?: state.position.toFloat(),
+                                onValueChange = { dragged = it },
+                                onValueChangeFinished = {
+                                    dragged?.let { app.player.seek(it.toInt()) }
+                                    dragged = null
+                                },
+                                valueRange = 0f..state.duration.toFloat(),
+                                modifier = Modifier.weight(1f).height(progressHeight).padding(horizontal = 6.dp),
+                                interactionSource = interaction,
+                                thumb = { SliderDefaults.Thumb(interaction, thumbSize = DpSize(4.dp, 16.dp)) },
+                                track = {
+                                    SliderDefaults.Track(
+                                        it, Modifier.height(4.dp), drawStopIndicator = null, thumbTrackGapSize = 2.dp,
+                                    )
+                                },
+                            )
+                            Text(time(state.duration), style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                        }
                     }
                 }
             }
-            if (state.loading == null && state.error.isEmpty()) {
-                IconButton({ app.player.pauseOrResume() }) {
+            if (canPlay) {
+                IconButton({ app.player.pauseOrResume() }, Modifier.size(48.dp)) {
                     if (state.playing) {
                         Glyph(R.drawable.ic_pause, stringResource(R.string.pause), Modifier.size(20.dp))
                     } else {
                         Glyph(R.drawable.ic_play, stringResource(R.string.play), Modifier.size(20.dp))
                     }
                 }
+            } else {
+                Spacer(Modifier.width(48.dp))
             }
-            IconButton({ app.player.stop() }) {
+            IconButton({ app.player.stop() }, Modifier.size(48.dp)) {
                 Glyph(R.drawable.ic_stop, stringResource(R.string.stop), Modifier.size(20.dp))
             }
         }

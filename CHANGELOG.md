@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The mini-player stays slim when audio starts, and the YouTube Music home tabs take up less height.
+
 ## 2026.53.9 - 2026-12-30
 
 - The original source code is now available under MIT. The combined APK is distributed under GPL-3.0.
