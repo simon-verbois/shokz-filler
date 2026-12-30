@@ -13,6 +13,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -453,14 +455,20 @@ private fun UpdateOffer(app: ShokzApp, actions: Actions) {
         app.settings.put(OFFERED, release.version)
         dismissed = true
     }
-    GlassAlertDialog(
-        onDismissRequest = ::close,
-        title = { Text(stringResource(R.string.update_available)) },
-        text = { Column { UpdateStatus(app, Actions(actions.chooseFolder, actions.importFiles, actions.signIn, actions.settings, actions.tour, actions.sent) {
+    val offer =
+        Actions(actions.chooseFolder, actions.importFiles, actions.signIn, actions.settings, actions.tour, actions.sent) {
             accepted = true
             actions.install()
-        }) } },
-        confirmButton = {},
-        dismissButton = { TextButton(::close) { Text(stringResource(R.string.later)) } },
+        }
+    val waiting = state.stage == UpdateStage.Available || state.stage == UpdateStage.Failed
+    GlassAlertDialog(
+        // A tap outside must not hide a download in progress.
+        onDismissRequest = { if (waiting) close() },
+        title = { Text(stringResource(if (waiting) R.string.update_available else R.string.updates)) },
+        text = {
+            Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) { UpdateStatus(app, offer, buttons = false) }
+        },
+        confirmButton = { UpdateButton(app, offer) },
+        dismissButton = if (waiting) { { TextButton(::close) { Text(stringResource(R.string.later)) } } } else null,
     )
 }

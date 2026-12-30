@@ -474,31 +474,66 @@ private fun Updates(app: ShokzApp, actions: Actions, draft: Config, onChange: (C
     ) { Text(stringResource(R.string.check_now)) }
 }
 
+/** Where the update stands. A dialog has its own row for the [buttons]. */
 @Composable
-fun UpdateStatus(app: ShokzApp, actions: Actions) {
+fun UpdateStatus(app: ShokzApp, actions: Actions, buttons: Boolean = true) {
     val state by app.updates.state.collectAsState()
+    val version = state.release?.version.orEmpty()
     when (state.stage) {
         UpdateStage.Idle -> Unit
         UpdateStage.Checking -> LinearProgressIndicator(Modifier.fillMaxWidth())
         UpdateStage.UpToDate -> Text(stringResource(R.string.you_have_the_latest_version))
         UpdateStage.Downloading -> {
-            Text(stringResource(R.string.downloading_item, state.release?.version.orEmpty()))
-            LinearProgressIndicator({ state.progress }, Modifier.fillMaxWidth())
-            TextButton({ app.updates.cancel() }) { Text(stringResource(R.string.cancel)) }
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.downloading_item, version), Modifier.weight(1f))
+                Text("${(state.progress * 100).toInt()} %")
+            }
+            LinearProgressIndicator({ state.progress }, Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp), drawStopIndicator = {})
+            if (buttons) UpdateButton(app, actions, Modifier.fillMaxWidth())
         }
-        UpdateStage.Installing -> Text(stringResource(R.string.installing, state.release?.version.orEmpty()))
+        UpdateStage.Installing -> {
+            Text(stringResource(R.string.installing, version))
+            LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp))
+        }
         UpdateStage.Available, UpdateStage.Failed -> {
             if (state.message.isNotEmpty()) Text(state.message, color = MaterialTheme.colorScheme.error)
             state.release?.let { release ->
-                Text(stringResource(R.string.version_is_available, release.version))
-                if (release.notes.isNotBlank()) Caption(release.notes.take(1500))
-                if (release.installable) {
-                    Button(actions.install, Modifier.fillMaxWidth()) { Text(stringResource(R.string.install)) }
-                } else {
-                    Caption(stringResource(R.string.this_release_has_no_build_for_this))
+                Text(stringResource(R.string.version_is_available, version))
+                if (release.notes.isNotBlank()) {
+                    Column(Modifier.padding(vertical = 8.dp), Arrangement.spacedBy(6.dp)) {
+                        release.notes.lines().filter { it.isNotBlank() }.forEach { line ->
+                            val text = line.trim().replace("**", "")
+                            if (text.startsWith("- ")) {
+                                Row {
+                                    Caption("•  ")
+                                    Caption(text.drop(2))
+                                }
+                            } else {
+                                Caption(text.trimStart('#', ' '))
+                            }
+                        }
+                    }
                 }
+                if (!release.installable) Caption(stringResource(R.string.this_release_has_no_build_for_this))
+                if (buttons) UpdateButton(app, actions, Modifier.fillMaxWidth())
             }
         }
+    }
+}
+
+/** What can be done about the update now: get it, or give up on the download. */
+@Composable
+fun UpdateButton(app: ShokzApp, actions: Actions, modifier: Modifier = Modifier) {
+    val state by app.updates.state.collectAsState()
+    when (state.stage) {
+        UpdateStage.Downloading -> TextButton({ app.updates.cancel() }, modifier) { Text(stringResource(R.string.cancel)) }
+        UpdateStage.Available, UpdateStage.Failed ->
+            if (state.release?.installable == true) {
+                Button(actions.install, modifier) {
+                    Text(stringResource(if (state.stage == UpdateStage.Failed) R.string.retry else R.string.install))
+                }
+            }
+        else -> Unit
     }
 }
 

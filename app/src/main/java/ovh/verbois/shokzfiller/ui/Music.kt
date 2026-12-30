@@ -134,8 +134,7 @@ fun MusicScreen(app: ShokzApp, actions: Actions) {
                         browser.closeSearch()
                     }
                     filterField()
-                    PagerTabs(pager, titles)
-                }) {
+                }, tabs = { PagerTabs(pager, titles) }) {
                     HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
                         if (page == 0) {
                             if (browser.songs.items == null && !browser.songs.loading && browser.songs.error.isEmpty()) {
@@ -171,6 +170,7 @@ fun MusicScreen(app: ShokzApp, actions: Actions) {
                         }
                     }
                     filterField()
+                }, tabs = {
                     PagerTabs(pager, titles, Modifier.tourTarget("tabs"), fixed = true) {
                         if (it < 2) browser.loadTop(world = it == 1, force = true) else browser.loadLibrary()
                     }
@@ -214,6 +214,8 @@ private fun PagerTabs(
     reselected: (Int) -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
+    val retreat = LocalBarRetreat.current
+    LaunchedEffect(pager.currentPage) { retreat?.show() }
     GlassTabs(
         titles, pager.currentPage, modifier,
         position = { pager.currentPage + pager.currentPageOffsetFraction },

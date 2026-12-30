@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- On the YT Music page, the tabs under the title slide away while you scroll down a list and come back as soon as you scroll up.
+- The update window is tidier: its buttons sit together, the download shows its progress across the full width, and nothing shows through it.
+- Switching pages no longer flashes the list over the title bar for an instant.
+- Lists fade into the colours actually behind them at the top and bottom of the page, without a visible band on tablets and in landscape.
+
 ## 2026.53.6 - 2026-12-30
 
 - What you listen to now appears in Android's media controls, with its cover: pause, seek or stop from the notification, the lock screen or your headphones. It keeps playing when you leave the app, pauses during calls and stops being played aloud when headphones are unplugged.

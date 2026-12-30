@@ -28,7 +28,13 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.round
+import androidx.compose.ui.unit.toOffset
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -68,8 +74,11 @@ class Ambient internal constructor(private val density: Float, width: Int, heigh
                 FloatArray(stops.size) { stops[it].first },
                 Shader.TileMode.CLAMP)
         val strip = Bitmap.createBitmap(ceil(size.width / density).toInt().coerceAtLeast(1), ceil(height).toInt(), Bitmap.Config.ARGB_8888)
+        // Outside the block below, where "density" would be the canvas's own.
+        val left = -origin.x / density
+        val top = -origin.y / density
         Canvas(strip).apply {
-            drawBitmap(page, -origin.x / density, -origin.y / density, null)
+            drawBitmap(page, left, top, null)
             drawPaint(Paint().apply {
                 shader = veil
                 isDither = true
@@ -137,6 +146,10 @@ fun rememberAmbient(): Ambient {
     }
 }
 
+/** Where this would be without [shift]: what is painted for that place is kept while a bar moves. */
+internal fun LayoutCoordinates.restingPlace(shift: () -> Float): IntOffset =
+    (positionInWindow() - Offset(0f, shift())).round()
+
 /** Paints the page's lights, wherever this is placed in the window. */
 @Composable
 fun Modifier.ambient(): Modifier {
@@ -152,16 +165,21 @@ fun Modifier.ambient(): Modifier {
 /**
  * The page painted again over the end of a list, stronger towards the edge of the screen: rows
  * dissolve under the bars without a flat band cutting the lights. No offscreen layer is needed.
+ * [alpha] is read while drawing.
  */
 @Composable
-fun EdgeFade(height: Dp, modifier: Modifier = Modifier, vararg stops: Pair<Float, Float>) {
+fun EdgeFade(height: Dp, modifier: Modifier, alpha: () -> Float, vararg stops: Pair<Float, Float>) {
     val ambient = rememberAmbient()
-    var origin by remember { mutableStateOf(Offset.Zero) }
+    var origin by remember { mutableStateOf(IntOffset.Zero) }
     Box(
         modifier.fillMaxWidth().height(height)
-            .onGloballyPositioned { origin = it.positionInWindow() }
+            .graphicsLayer {
+                this.alpha = alpha()
+                compositingStrategy = CompositingStrategy.ModulateAlpha
+            }
+            .onGloballyPositioned { origin = it.positionInWindow().round() }
             .drawWithCache {
-                val brush = ShaderBrush(ambient.fade(origin, size, stops))
+                val brush = ShaderBrush(ambient.fade(origin.toOffset(), size, stops))
                 onDrawBehind { drawRect(brush) }
             })
 }

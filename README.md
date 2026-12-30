@@ -44,7 +44,9 @@ computer. It is the companion of the [desktop application](https://github.com/si
 with the same features and file layout, and no shared code.
 
 - **Music**: Top 100 of your country and of the world, song and playlist search, your YouTube Music
-  playlists (sign in), artist pages, sort and filter, listen before sending.
+  playlists (sign in), artist pages, sort and filter.
+- **Listen before sending**: songs, audiobooks and headset files, with Android's media controls in the
+  notification and on the lock screen.
 - **Send list**: review and reorder, choose or create a folder; files are numbered after the ones
   already there and copied strictly in playback order.
 - **Audiobooks** (Audiobookshelf): one folder per book, one numbered MP3 per chapter, optional
@@ -53,6 +55,7 @@ with the same features and file layout, and no shared code.
 - **Transfers**: progress, cancel, retry and resume of interrupted copies. A file already on the
   headset is recognised by its source tag, not by its name.
 - Phone and tablet layouts, guided tour, and updates from GitHub releases.
+- Interface in English, French, Dutch, German and Spanish, following the phone's language.
 
 Output is MP3 CBR 192 kbps, 44.1 kHz. Nothing on the headset is ever overwritten.
 

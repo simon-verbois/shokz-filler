@@ -1,9 +1,21 @@
 package ovh.verbois.shokzfiller.ui
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.animation.core.Spring
+import android.view.accessibility.AccessibilityManager
 import androidx.compose.ui.graphics.layer.CompositingStrategy
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.toOffset
+import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.runtime.staticCompositionLocalOf
 import kotlin.math.ceil
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.LocalTextStyle
@@ -18,7 +30,6 @@ import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
 import android.graphics.BlurMaskFilter
 import kotlin.math.roundToInt
 import kotlin.math.floor
@@ -76,6 +87,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -92,8 +104,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -107,9 +117,12 @@ val LocalListPadding = compositionLocalOf { PaddingValues() }
 
 val capsule = RoundedCornerShape(percent = 50)
 
-/** Veils laid over the page's lights; the denser one is for menus and dialogs, over anything. */
+/** How far a moving bar is from its place, in pixels: its panes keep the lights of that place. */
+val LocalPaneShift = staticCompositionLocalOf<() -> Float> { { 0f } }
+
+/** Veils laid over the page's lights; menus and dialogs hold text over anything, so theirs is opaque. */
 val GLASS = Color(0x4D162036)
-val DENSE_GLASS = Color(0xFA182136)
+val DENSE_GLASS = Color(0xFF182136)
 val ACCENT_GLASS = Color(0xF017626A)
 
 /** How much of the lists a pane hides: the fades of [GlassPage] have already dimmed them. */
@@ -123,7 +136,8 @@ private const val PANE = 0.92f
 @Composable
 fun Modifier.glass(shape: RoundedCornerShape = capsule, tint: Color = GLASS, live: Boolean = false): Modifier {
     val ambient = rememberAmbient()
-    var origin by remember { mutableStateOf(Offset.Zero) }
+    val shift = LocalPaneShift.current
+    var origin by remember { mutableStateOf(IntOffset.Zero) }
     val touch = remember { mutableStateOf(Offset.Zero) }
     val pressed = remember { mutableStateOf(false) }
     val press = animateFloatAsState(
@@ -150,12 +164,12 @@ fun Modifier.glass(shape: RoundedCornerShape = capsule, tint: Color = GLASS, liv
                 pressed.value = false
             }
         }
-    }.then(swell).onGloballyPositioned { origin = it.positionInWindow() }.drawWithCache {
+    }.then(swell).onGloballyPositioned { origin = it.restingPlace(shift) }.drawWithCache {
         val width = size.width
         val height = size.height
         val outline = shape.createOutline(size, layoutDirection, this)
         val path = Path().apply { addOutline(outline) }
-        val lights = if (dense || live) null else ShaderBrush(ambient.shader(origin, glass = true))
+        val lights = if (dense || live) null else ShaderBrush(ambient.shader(origin.toOffset(), glass = true))
         val sheen = Brush.verticalGradient(
             0f to Color.White.copy(alpha = 0.09f), 0.45f to Color.Transparent, 1f to Color.White.copy(alpha = 0.03f))
         // Lit from the top left, and by reflection at the opposite corner.
@@ -169,7 +183,8 @@ fun Modifier.glass(shape: RoundedCornerShape = capsule, tint: Color = GLASS, liv
             end = Offset(size.width / 2 + reach * 0.35f, size.height),
         )
         val line = Stroke(1.6.dp.toPx())
-        val glow = Stroke(9.dp.toPx())
+        // Fades inwards in steps too faint to show as a frame.
+        val glow = listOf(3.dp, 6.dp, 10.dp).map { Stroke(it.toPx()) }
         val round = (outline as? Outline.Rounded)?.roundRect?.topLeftCornerRadius?.x ?: 0f
         val drop = Paint().asFrameworkPaint().apply {
             isAntiAlias = true
@@ -192,7 +207,7 @@ fun Modifier.glass(shape: RoundedCornerShape = capsule, tint: Color = GLASS, liv
                     drawRect(tint, size = area)
                     drawRect(sheen, size = area)
                     // Strokes straddle the edge and lose their outer half to the clip.
-                    drawOutline(outline, Color.White.copy(alpha = 0.035f), style = glow)
+                    if (!dense) glow.forEach { drawOutline(outline, Color.White.copy(alpha = 0.014f), style = it) }
                     drawOutline(outline, rim, style = line)
                 }
             }
@@ -225,37 +240,88 @@ fun GlassBox(
         Box(modifier.glass(shape, tint, live), propagateMinConstraints = true) { content() }
     }
 
-/** Content that fills the window and scrolls under a floating header. */
+/**
+ * Content that fills the window and scrolls under a floating header. The header is measured first,
+ * so that the very first frame of a page already leaves it the right room.
+ *
+ * [tabs] sit under the header; they tuck away behind it while a list is scrolled down, and come
+ * back on the way up. Lists keep the room of the whole header, so they never jump.
+ */
 @Composable
 fun GlassPage(
     header: @Composable ColumnScope.() -> Unit,
     modifier: Modifier = Modifier,
+    tabs: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    var height by remember { mutableStateOf(0) }
-    val top = with(LocalDensity.current) { height.toDp() }
     val bottom = LocalBottomBars.current
-    Box(modifier.fillMaxSize()) {
-        CompositionLocalProvider(
-            LocalListPadding provides PaddingValues(top = top + 8.dp, bottom = bottom + 8.dp),
-            // A page may be the root of its own window, with nothing above to set the text colour.
-            LocalContentColor provides MaterialTheme.colorScheme.onBackground,
-        ) {
-            Box(Modifier.fillMaxSize().ambient()) { content() }
+    val density = LocalDensity.current
+    val accessibility = LocalContext.current.getSystemService(AccessibilityManager::class.java)
+    val retreat = remember(density) { BarRetreat(with(density) { 24.dp.toPx() }) { accessibility.isTouchExplorationEnabled } }
+    val touring = LocalTourTargets.current != null
+    val away =
+        animateFloatAsState(
+            if (tabs != null && retreat.away && !touring) 1f else 0f,
+            spring(Spring.DampingRatioNoBouncy, stiffness = 500f), label = "tabs")
+    var travel by remember { mutableStateOf(0) }
+    // Once invisible, they go right out of the window: nothing must take the taps between the bars.
+    val shift: () -> Float = remember { { if (away.value >= 1f) -10f * travel else -away.value * travel } }
+    SubcomposeLayout(modifier.fillMaxSize()) { constraints ->
+        val loose = constraints.copy(minHeight = 0)
+        val bar =
+            subcompose("header") {
+                Column(
+                    Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    content = header,
+                )
+            }.single().measure(loose)
+        val row =
+            tabs?.let {
+                subcompose("tabs") {
+                    CompositionLocalProvider(LocalPaneShift provides shift, LocalBarRetreat provides retreat) {
+                        Box(
+                            Modifier.fillMaxWidth()
+                                .graphicsLayer {
+                                    translationY = shift()
+                                    alpha = 1f - away.value
+                                }
+                                .onSizeChanged { size -> travel = size.height }
+                                .onFocusChanged { focus -> if (focus.hasFocus) retreat.show() }
+                                .padding(start = 12.dp, top = 2.dp, end = 12.dp, bottom = 6.dp),
+                        ) { it() }
+                    }
+                }.single().measure(loose)
+            }
+        val short = bar.height.toDp()
+        val top = (bar.height + (row?.height ?: 0)).toDp()
+        val page =
+            subcompose("page") {
+                Box(Modifier.fillMaxSize()) {
+                    CompositionLocalProvider(
+                        LocalListPadding provides PaddingValues(top = top + 8.dp, bottom = bottom + 8.dp),
+                        // A page may be the root of its own window, with nothing above to set the text colour.
+                        LocalContentColor provides MaterialTheme.colorScheme.onBackground,
+                    ) {
+                        Box(Modifier.fillMaxSize().nestedScroll(retreat).ambient()) { content() }
+                    }
+                    // Rows dissolve under the bars rather than showing through them.
+                    TopFade(top) { 1f - away.value }
+                    if (row != null) TopFade(short) { away.value }
+                    EdgeFade(bottom + 14.dp, Modifier.align(Alignment.BottomCenter), { 1f }, 0f to 0f, 0.35f to 0.72f, 1f to 0.94f)
+                }
+            }.single().measure(constraints)
+        layout(page.width, page.height) {
+            page.place(0, 0)
+            row?.place(0, bar.height)
+            bar.place(0, 0)
         }
-        // Rows dissolve under the bars rather than showing through them.
-        EdgeFade(top + 14.dp, Modifier, 0f to 1f, 0.45f to 0.94f, 0.75f to 0.7f, 1f to 0f)
-        EdgeFade(bottom + 14.dp, Modifier.align(Alignment.BottomCenter), 0f to 0f, 0.35f to 0.72f, 1f to 0.94f)
-        Column(
-            Modifier.fillMaxWidth()
-                .onSizeChanged { height = it.height }
-                .windowInsetsPadding(WindowInsets.statusBars)
-                .padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            content = header,
-        )
     }
 }
+
+@Composable
+private fun TopFade(header: Dp, alpha: () -> Float) =
+    EdgeFade(header + 14.dp, Modifier, alpha, 0f to 1f, 0.45f to 0.94f, 0.75f to 0.7f, 1f to 0f)
 
 /** The name of a page: one that is too long for the bar gets a little smaller before it is cut. */
 @Composable
@@ -429,7 +495,12 @@ fun GlassAlertDialog(
         confirmButton = confirmButton,
         modifier = Modifier.glass(RoundedCornerShape(32.dp), DENSE_GLASS),
         dismissButton = dismissButton,
-        title = title,
+        title =
+            title?.let {
+                {
+                    ProvideTextStyle(MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold), it)
+                }
+            },
         text = text,
         shape = RoundedCornerShape(32.dp),
         containerColor = Color.Transparent,
