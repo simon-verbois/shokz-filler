@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2026.53.8 - 2026-12-30
+
 - Pages now slide along with the bottom navigation when you switch between them, passing behind its glass.
 - Pulling the bottom navigation's highlight and letting go carries on from your finger instead of jumping back first.
 - Rows now pass whole between the bars at the top, bend and blur under their glass, and only dissolve behind the status bar and under the bottom bar.
