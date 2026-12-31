@@ -239,7 +239,7 @@ private fun PagerTabs(
 private fun Tracks(app: ShokzApp, listing: Listing<Track>, empty: String, retry: () -> Unit) {
     val sort = app.browser.sort
     val filter = app.browser.filter
-    val tracks = remember(listing.items, sort, filter) { listing.items.orEmpty().sortedFor(sort, filter) }
+    val tracks = remember(listing.items, sort, filter) { listing.items.orEmpty().distinctBy { it.videoId }.sortedFor(sort, filter) }
     GlassList(listing, empty, retry) {
         items(tracks, key = { it.videoId }) { track -> TrackLine(app, track) }
     }
@@ -275,7 +275,7 @@ private fun Playlists(
 ) {
     val browser = app.browser
     GlassList(listing, empty, retry) {
-        items(listing.items.orEmpty(), key = { it.id }) { playlist ->
+        items(listing.items.orEmpty().distinctBy { it.id }, key = { it.id }) { playlist ->
             Line(
                 playlist.title,
                 playlist.count,

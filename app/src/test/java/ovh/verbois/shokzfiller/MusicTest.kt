@@ -39,6 +39,13 @@ class MusicTest {
     }
 
     @Test
+    fun aSongListedTwiceAppearsOnce() = runTest {
+        val twice = item("aaaaaaaaaaa", "One", "A", "MUSIC_VIDEO_TYPE_ATV")
+        val music = YouTubeMusic { _, _ -> JSONObject("""{"a":${shelf("$twice,$twice")}}""") }
+        assertEquals(listOf("aaaaaaaaaaa"), music.playlist("PL1").map { it.videoId })
+    }
+
+    @Test
     fun replacesChartVideosWithTheirSongs() = runTest {
         val music = YouTubeMusic { endpoint, body ->
             when {

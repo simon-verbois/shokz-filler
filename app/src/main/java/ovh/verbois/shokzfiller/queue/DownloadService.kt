@@ -1,5 +1,7 @@
 package ovh.verbois.shokzfiller.queue
 
+import android.util.Log
+import ovh.verbois.shokzfiller.safeScope
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
@@ -8,7 +10,6 @@ import android.content.pm.ServiceInfo
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
-import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -17,7 +18,7 @@ import ovh.verbois.shokzfiller.ShokzApp
 
 /** Keeps the process alive while the queue works, with the screen off or the app hidden. */
 class DownloadService : Service() {
-    private val scope = MainScope()
+    private val scope = safeScope { this }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -26,8 +27,13 @@ class DownloadService : Service() {
         getSystemService(NotificationManager::class.java)
             .createNotificationChannel(
                 NotificationChannel(CHANNEL, getString(R.string.notification_downloads), NotificationManager.IMPORTANCE_LOW))
-        ServiceCompat.startForeground(
-            this, 1, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        // Android refuses it to an application it considers hidden, or out of its daily allowance.
+        runCatching {
+            ServiceCompat.startForeground(this, 1, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        }.onFailure {
+            Log.w("DownloadService", "Not allowed in the foreground", it)
+            stopSelf()
+        }
         scope.launch {
             (application as ShokzApp).queue.items
                 .map { list -> list.any { it.stage.active } }

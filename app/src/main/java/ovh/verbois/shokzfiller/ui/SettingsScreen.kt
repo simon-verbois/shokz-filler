@@ -274,7 +274,7 @@ private fun AppCard(app: ShokzApp, actions: Actions, draft: Config, onChange: (C
         }
         Hairline(64)
         LinkRow(stringResource(R.string.buy_me_a_coffee), null, rememberVectorPainter(Icons.Default.Favorite)) {
-            browser.openUri(SUPPORT_URL)
+            runCatching { browser.openUri(SUPPORT_URL) }
         }
     }
     Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { Caption(stringResource(R.string.licensing_summary)) }

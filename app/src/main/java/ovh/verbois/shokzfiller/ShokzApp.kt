@@ -11,7 +11,6 @@ import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -55,7 +54,7 @@ import ovh.verbois.shokzfiller.update.Installer
 import ovh.verbois.shokzfiller.update.UpdateController
 
 class ShokzApp : Application() {
-    val scope = MainScope()
+    val scope = safeScope { this }
     val settings by lazy { Settings(getSharedPreferences("settings", MODE_PRIVATE)) }
     private val tree = MutableStateFlow<Uri?>(null)
     val folderUri = tree.asStateFlow()
@@ -126,8 +125,14 @@ class ShokzApp : Application() {
     fun folder(): SafFolder? = tree.value?.let { SafFolder(this, it) }
 
     fun chooseFolder(uri: Uri) {
-        contentResolver.takePersistableUriPermission(
-            uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        try {
+            contentResolver.takePersistableUriPermission(
+                uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        } catch (e: SecurityException) {
+            Log.w("ShokzApp", "The folder was not granted", e)
+            files.message = getString(R.string.the_operation_failed)
+            return
+        }
         settings.put("tree", uri.toString())
         tree.value = uri
         files.home()
@@ -251,9 +256,11 @@ class ShokzApp : Application() {
     }
 
     private fun displayName(uri: Uri): String =
-        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
-            if (it.moveToFirst()) it.getString(0) else null
-        } ?: uri.lastPathSegment ?: "audio"
+        runCatching {
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+                if (it.moveToFirst()) it.getString(0) else null
+            }
+        }.getOrNull() ?: uri.lastPathSegment ?: "audio"
 
     /** Copies interrupted earlier, only on request. Returns how many could be queued. */
     suspend fun resumeCopies(): Int {

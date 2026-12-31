@@ -1,5 +1,7 @@
 package ovh.verbois.shokzfiller.ui
 
+import android.widget.Toast
+import ovh.verbois.shokzfiller.R
 import android.annotation.SuppressLint
 import android.os.Bundle
 import android.webkit.CookieManager
@@ -19,7 +21,11 @@ class SignInActivity : ComponentActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val web = WebView(this)
+        val web = runCatching { WebView(this) }.getOrElse {
+            Toast.makeText(this, R.string.the_operation_failed, Toast.LENGTH_LONG).show()
+            finish()
+            return
+        }
         web.fitsSystemWindows = true
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true

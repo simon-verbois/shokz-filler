@@ -56,7 +56,7 @@ class SongCache(private val file: File) : SongMemo {
     private val data by lazy { file.load() }
 
     @Synchronized
-    override fun get(videoId: String): List<Track>? = data.optJSONArray(videoId)?.tracks()
+    override fun get(videoId: String): List<Track>? = runCatching { data.optJSONArray(videoId)?.tracks() }.getOrNull()
 
     @Synchronized
     override fun put(videoId: String, song: Track?) {
@@ -81,14 +81,17 @@ class PlaylistCache(private val file: File) {
 
     @Synchronized
     fun playlists(): List<Playlist>? =
-        data.optJSONArray("playlists")?.let { list ->
-            (0 until list.length()).map(list::getJSONObject).map {
-                Playlist(it.getString("id"), it.getString("title"), it.optString("count"), it.optString("art"))
+        runCatching {
+            data.optJSONArray("playlists")?.let { list ->
+                (0 until list.length()).map(list::getJSONObject).map {
+                    Playlist(it.getString("id"), it.getString("title"), it.optString("count"), it.optString("art"))
+                }
             }
-        }
+        }.getOrNull()
 
     @Synchronized
-    fun tracks(id: String): List<Track>? = data.optJSONObject("tracks")?.optJSONArray(id)?.tracks()
+    fun tracks(id: String): List<Track>? =
+        runCatching { data.optJSONObject("tracks")?.optJSONArray(id)?.tracks()?.distinctBy { it.videoId } }.getOrNull()
 
     @Synchronized
     fun savePlaylists(playlists: List<Playlist>) {

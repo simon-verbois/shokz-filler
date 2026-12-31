@@ -49,7 +49,8 @@ class SafFolder(
 
     /** Free and total bytes, read through any file or the folder itself. */
     private fun space(): Pair<Long, Long>? {
-        val targets = listOfNotNull(children().firstOrNull { !it.entry.isFolder }?.let { document(it.id) }, self)
+        val file = runCatching { children().firstOrNull { !it.entry.isFolder } }.getOrNull()
+        val targets = listOfNotNull(file?.let { document(it.id) }, self)
         return targets.firstNotNullOfOrNull { uri ->
             runCatching {
                 resolver.openFileDescriptor(uri, "r")!!.use {

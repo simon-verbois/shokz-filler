@@ -72,7 +72,7 @@ fun HeadsetScreen(app: ShokzApp, actions: Actions) {
     var moving by remember { mutableStateOf(false) }
     // Read again when something was copied, and when the page is shown.
     LaunchedEffect(tree, copied) { files.refresh() }
-    val entries = files.entries.items.orEmpty()
+    val entries = files.entries.items.orEmpty().distinctBy { it.name }
     val selected = files.selection
     val available = files.device?.available == true
 

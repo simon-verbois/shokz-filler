@@ -75,7 +75,7 @@ class Files(private val app: ShokzApp) {
                 entries = Listing()
                 return@launch
             }
-            val description = withContext(Dispatchers.IO) { root.describe() }
+            val description = withContext(Dispatchers.IO) { runCatching { root.describe() }.getOrNull() }
             device =
                 description?.let { DeviceState(it.title, it.removable, it.free, it.total, true) }
                     ?: DeviceState(title = app.getString(R.string.headset_not_connected))
@@ -94,7 +94,9 @@ class Files(private val app: ShokzApp) {
                                 .filter { !SystemEntries.isSystem(it.name) && (it.isFolder || it.name.endsWith(".mp3", true)) }
                                 .sortedWith(compareBy<Entry>({ !it.isFolder }, { it.name.lowercase() })))
                     }
-                } catch (e: IOException) {
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
                     path = null
                     Listing(error = e.message ?: app.getString(R.string.the_headset_is_not_available))
                 }

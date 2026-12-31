@@ -1,5 +1,7 @@
 package ovh.verbois.shokzfiller.ui
 
+import android.widget.Toast
+import ovh.verbois.shokzfiller.R
 import android.Manifest
 import android.content.Intent
 import android.os.Build
@@ -54,12 +56,12 @@ class MainActivity : ComponentActivity() {
             }
             MainScreen(app) { settings, tour, sent ->
                 Actions(
-                    chooseFolder = { folderPicker.launch(app.folderUri.value) },
+                    chooseFolder = { open { folderPicker.launch(app.folderUri.value) } },
                     importFiles = {
                         destination = it
-                        filePicker.launch(arrayOf("audio/*"))
+                        open { filePicker.launch(arrayOf("audio/*")) }
                     },
-                    signIn = { startActivity(Intent(this, SignInActivity::class.java)) },
+                    signIn = { open { startActivity(Intent(this, SignInActivity::class.java)) } },
                     settings = settings,
                     tour = tour,
                     sent = sent,
@@ -71,5 +73,10 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    /** Some devices lack a file picker, or have it disabled. */
+    private fun open(screen: () -> Unit) {
+        runCatching(screen).onFailure { Toast.makeText(this, R.string.the_operation_failed, Toast.LENGTH_LONG).show() }
     }
 }

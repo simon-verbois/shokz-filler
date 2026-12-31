@@ -1,5 +1,6 @@
 package ovh.verbois.shokzfiller.player
 
+import ovh.verbois.shokzfiller.safeScope
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -20,7 +21,6 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import kotlin.math.abs
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import ovh.verbois.shokzfiller.R
@@ -35,7 +35,7 @@ import ovh.verbois.shokzfiller.ui.playerCover
  * and keeps the process alive meanwhile. The [Player] stays the only place that knows the state.
  */
 class PlayerService : Service() {
-    private val scope = MainScope()
+    private val scope = safeScope { this }
     private val app get() = application as ShokzApp
     private val notifications by lazy { getSystemService(NotificationManager::class.java) }
     private lateinit var session: MediaSession

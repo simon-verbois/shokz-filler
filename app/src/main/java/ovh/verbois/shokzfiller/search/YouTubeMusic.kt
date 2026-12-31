@@ -99,7 +99,8 @@ class YouTubeMusic private constructor(private val memo: SongMemo?, private val 
         }
     }
 
-    suspend fun playlist(id: String): List<Track> = entries(id).map { it.track }
+    /** A playlist can hold a song twice; lists and the send list know a song by its video. */
+    suspend fun playlist(id: String): List<Track> = entries(id).map { it.track }.distinctBy { it.videoId }
 
     /** The signed-in account's playlists, liked songs included. */
     suspend fun libraryPlaylists(): List<Playlist> {

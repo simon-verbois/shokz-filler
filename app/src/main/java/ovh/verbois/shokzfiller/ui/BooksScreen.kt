@@ -81,7 +81,7 @@ fun BooksScreen(app: ShokzApp, actions: Actions) {
                 }
             },
         ) {
-            items(books.page.items.orEmpty(), key = { it.id }) { book -> BookLine(app, book) }
+            items(books.page.items.orEmpty().distinctBy { it.id }, key = { it.id }) { book -> BookLine(app, book) }
             if (books.pages > 1) {
                 item {
                     Row(Modifier.fillMaxWidth(), Arrangement.Center, Alignment.CenterVertically) {

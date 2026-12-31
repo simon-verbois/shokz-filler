@@ -95,7 +95,7 @@ fun TransfersScreen(app: ShokzApp, actions: Actions) {
             return@GlassPage
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = LocalListPadding.current) {
-            items(items, key = { it.id }) { item ->
+            items(items.distinctBy { it.id }, key = { it.id }) { item ->
                 fun mark() {
                     if (!selected.remove(item.id)) selected.add(item.id)
                 }
