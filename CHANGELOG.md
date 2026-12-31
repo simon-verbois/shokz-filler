@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2026.53.14 - 2026-12-31
+
 - Pull a list down to refresh it, on the YT Music, audiobooks and headset pages; the Refresh menu entries are gone.
 - Headset: press and hold a file to start selecting; there are no tick boxes before that.
 - Headset: adding MP3 files is a round “+” button, which becomes the rename, move and delete actions when files are selected.
