@@ -4,6 +4,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
@@ -67,13 +70,22 @@ fun Glyph(@DrawableRes id: Int, description: String?, modifier: Modifier = Modif
 fun Action(@DrawableRes id: Int, description: String, modifier: Modifier = Modifier, onClick: () -> Unit) =
     IconButton(onClick, modifier) { Glyph(id, description) }
 
-data class MenuItem(val label: String, val enabled: Boolean = true, val checked: Boolean = false, val onClick: () -> Unit)
+/** [separated] draws a line above the entry, to start another group. */
+data class MenuItem(
+    val label: String,
+    val enabled: Boolean = true,
+    val checked: Boolean = false,
+    val separated: Boolean = false,
+    val onClick: () -> Unit,
+)
 
 @Composable
-fun OverflowMenu(items: List<MenuItem>, description: String = stringResource(R.string.more_options)) {
+fun OverflowMenu(items: List<MenuItem>, description: String = stringResource(R.string.more_options), icon: Int? = null) {
     var open by remember { mutableStateOf(false) }
     Box {
-        IconButton({ open = true }) { Icon(Icons.Default.MoreVert, description) }
+        IconButton({ open = true }) {
+            if (icon == null) Icon(Icons.Default.MoreVert, description) else Glyph(icon, description)
+        }
         DropdownMenu(
             open,
             { open = false },
@@ -84,8 +96,15 @@ fun OverflowMenu(items: List<MenuItem>, description: String = stringResource(R.s
             shadowElevation = 0.dp,
         ) {
             items.forEach { item ->
+                if (item.separated) HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
                 DropdownMenuItem(
-                    text = { Text((if (item.checked) "✓ " else "") + item.label) },
+                    text = { Text(item.label) },
+                    trailingIcon =
+                        if (item.checked) {
+                            { Icon(Icons.Default.Check, null, tint = MaterialTheme.colorScheme.primary) }
+                        } else {
+                            null
+                        },
                     enabled = item.enabled,
                     onClick = {
                         open = false
@@ -211,11 +230,12 @@ fun Line(
     onClick: (() -> Unit)? = null,
     leading: @Composable (() -> Unit)? = null,
     onSubtitle: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
     trailing: @Composable () -> Unit = {},
 ) {
     Row(
         modifier.fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .then(if (onClick != null) Modifier.combinedClickable(onLongClick = onLongClick, onClick = onClick) else Modifier)
             .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -69,7 +69,7 @@ fun MusicScreen(app: ShokzApp, actions: Actions) {
     val detail = browser.details.lastOrNull()
     val menu =
         Sort.entries.map { sort -> MenuItem(stringResource(sort.label), checked = browser.sort == sort) { browser.sort = sort } } +
-            MenuItem(stringResource(R.string.filter_this_list), checked = filtering) {
+            MenuItem(stringResource(R.string.filter_this_list), checked = filtering, separated = true) {
                 filtering = !filtering
                 if (!filtering) browser.filter = ""
             }
@@ -123,7 +123,7 @@ fun MusicScreen(app: ShokzApp, actions: Actions) {
                                 if (detail.playlist != null) browser.suggested = detail.title
                             }
                         }) { Icon(Icons.Default.Add, stringResource(R.string.add_all_to_the_send_list)) }
-                        OverflowMenu(menu + MenuItem(stringResource(R.string.refresh)) { browser.refresh(detail) })
+                        OverflowMenu(menu, stringResource(R.string.sort_and_filter), R.drawable.ic_sort)
                     }
                     filterField()
                 }) {
@@ -137,7 +137,7 @@ fun MusicScreen(app: ShokzApp, actions: Actions) {
                         browser.closeSearch()
                     }
                     filterField()
-                }, tabs = { PagerTabs(pager, titles) }) {
+                }, tabs = { PagerTabs(pager, titles, fixed = true) }) {
                     HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
                         if (page == 0) {
                             if (browser.songs.items == null && !browser.songs.loading && browser.songs.error.isEmpty()) {
@@ -167,7 +167,7 @@ fun MusicScreen(app: ShokzApp, actions: Actions) {
                         IconButton({ browser.searching = true }, Modifier.tourTarget("search")) {
                             Icon(Icons.Default.Search, stringResource(R.string.search))
                         }
-                        OverflowMenu(menu)
+                        OverflowMenu(menu, stringResource(R.string.sort_and_filter), R.drawable.ic_sort)
                         IconButton(actions.settings, Modifier.tourTarget("settings")) {
                             Icon(Icons.Default.Settings, stringResource(R.string.settings))
                         }

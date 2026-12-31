@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="a_folder_cannot_be_placed_inside_another">A folder cannot be placed inside another folder</string>
-    <string name="about">About</string>
     <string name="add_a_spoken_introduction_before_each_exported">Add a spoken introduction before each exported chapter.</string>
     <string name="add_all_to_the_send_list">Add all to the send list</string>
     <string name="add_mp3">Add MP3</string>
@@ -32,9 +31,9 @@
     <string name="audiobookshelf_storage_full">Not enough free space on the phone</string>
     <string name="automatic_detected_from_your_connection">Automatic (detected from your connection)</string>
     <string name="back">Back</string>
-    <string name="browse_the_headset_listen_to_a_file">Browse the headset, listen to a file, or use Add MP3 to import audio from your phone, converted when needed. Select files to rename, move or delete them; deletion asks for confirmation.</string>
+    <string name="browse_the_headset_listen_to_a_file">Browse the headset, listen to a file, or use the + button to import audio from your phone, converted when needed. Press and hold a file to select it, then rename, move or delete; deletion asks for confirmation.</string>
     <string name="build_your_send_list">Build your send list</string>
-    <string name="buy_me_a_coffee" translatable="false">☕ Buy Me a Coffee</string>
+    <string name="buy_me_a_coffee" translatable="false">Buy Me a Coffee</string>
     <string name="cancel">Cancel</string>
     <string name="cancel_all">Cancel all</string>
     <string name="cancel_selection">Cancel selection</string>
@@ -106,12 +105,9 @@
     <string name="free_space">%1$s free of %2$s</string>
     <string name="global">Global</string>
     <string name="guided_tour">Guided tour</string>
-    <string name="guided_tour_youtube_engine">Guided tour, YouTube engine</string>
     <string name="headset">Headset</string>
     <string name="headset_not_connected">Headset not connected</string>
     <string name="headset_root">Headset root</string>
-    <string name="help">Help</string>
-    <string name="if_downloads_start_failing_update_the_youtube">If downloads start failing, update the YouTube engine (yt-dlp %1$s is built in).</string>
     <string name="install">Install</string>
     <string name="installation_failed">Installation failed (%1$d)</string>
     <string name="installing">Installing %1$s…</string>
@@ -178,7 +174,6 @@
     <string name="resuming_copies">Resuming %1$d copies</string>
     <string name="retry">Retry</string>
     <string name="retry_all_failed">Retry all failed</string>
-    <string name="review_how_to_connect_your_headset_find">Review how to connect your headset, find audio and send it to Shokz.</string>
     <string name="same_sound_on_both_sides">Same sound on both sides</string>
     <string name="save">Save</string>
     <string name="save_your_changes">Save your changes?</string>
@@ -196,7 +191,6 @@
     <string name="settings_books_description">Server, audio and chapter announcements</string>
     <string name="settings_local_description">Audio for files imported from your phone</string>
     <string name="settings_music_description">Account, charts and audio</string>
-    <string name="settings_updates_description">Check for new versions of the app</string>
     <string name="shokz_filler" translatable="false">Shokz Filler</string>
     <string name="licensing_summary">The original source code is available under MIT. The APK is distributed under GPL-3.0 because it includes youtubedl-android.</string>
     <string name="shokz_filler_updated_to">Shokz Filler updated to %1$s</string>
@@ -212,7 +206,7 @@
     <string name="stop">Stop</string>
     <string name="swipe_between_the_top_100_of_your">Swipe between the Top 100 of your country, the Top 100 of the world and My playlists. Tap the magnifier to search songs or playlists; tap an artist\'s name to see more of their songs.</string>
     <string name="take_audiobooks_with_you">Take audiobooks with you</string>
-    <string name="tap_the_play_icon_to_listen_first">Tap the play icon to listen first. Tap + to add a song to your send list, then Send to Shokz to review, reorder and choose a folder. Tap the current tab again to refresh it.</string>
+    <string name="tap_the_play_icon_to_listen_first">Tap the play icon to listen first. Tap + to add a song to your send list, then Send to Shokz to review, reorder and choose a folder. Pull the list down to refresh it.</string>
     <string name="tap_to_reopen">Tap to reopen</string>
     <string name="test_connection">Test connection</string>
     <string name="testing">Testing…</string>
@@ -238,10 +232,7 @@
     <string name="transfers_finished_count">%1$d of %2$d finished</string>
     <string name="type_a_title_or_an_artist_then">Type a title or an artist, then press Search.</string>
     <string name="update_available">Update available</string>
-    <string name="update_engine">Update engine</string>
-    <string name="update_failed_check_your_connection">Update failed: check your connection</string>
     <string name="updates">Updates</string>
-    <string name="updating">Updating…</string>
     <string name="username">Username</string>
     <string name="variables">Variables: %1$s</string>
     <string name="version_is_available">Version %1$s is available.</string>
@@ -251,13 +242,11 @@
     <string name="watch_downloads_conversions_and_copies_here_the">Watch downloads, conversions and copies here. The history is available when you reopen the app. Use the menu to clear finished transfers.</string>
     <string name="welcome_to_shokz_filler">Welcome to Shokz Filler</string>
     <string name="what_new">What\'s new</string>
-    <string name="what_new_support">What\'s new, support</string>
     <string name="you_have_the_latest_version">You have the latest version.</string>
     <string name="youtube_music" translatable="false">YouTube Music</string>
-    <string name="yt_dlp_is_ready">yt-dlp %1$s is ready</string>
     <string name="yt_music" translatable="false">YT Music</string>
     <string name="settings_sources">Sources</string>
     <string name="settings_app">App</string>
     <string name="settings_account">Account</string>
-    <string name="youtube_engine">YouTube engine</string>
+    <string name="sort_and_filter">Sort and filter</string>
 </resources>

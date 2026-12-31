@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="a_folder_cannot_be_placed_inside_another">Ein Ordner kann nicht in einem anderen Ordner abgelegt werden</string>
-    <string name="about">Über</string>
     <string name="add_a_spoken_introduction_before_each_exported">Fügen Sie vor jedem exportierten Kapitel eine gesprochene Einleitung hinzu.</string>
     <string name="add_all_to_the_send_list">Alle zur Sendeliste hinzufügen</string>
     <string name="add_mp3">Fügen Sie MP3 hinzu</string>
@@ -31,7 +30,7 @@
     <string name="audiobookshelf_storage_full">Nicht genügend freier Speicherplatz auf dem Telefon</string>
     <string name="automatic_detected_from_your_connection">Automatisch (über deine Verbindung)</string>
     <string name="back">Zurück</string>
-    <string name="browse_the_headset_listen_to_a_file">Durchsuchen Sie das Headset, hören Sie sich eine Datei an oder verwenden Sie „MP3 hinzufügen“, um Audio von Ihrem Telefon zu importieren und bei Bedarf zu konvertieren. Wählen Sie Dateien aus, um sie umzubenennen, zu verschieben oder zu löschen. Beim Löschen ist eine Bestätigung erforderlich.</string>
+    <string name="browse_the_headset_listen_to_a_file">Durchsuchen Sie das Headset, hören Sie sich eine Datei an oder verwenden Sie die Taste „+“, um Audio von Ihrem Telefon zu importieren und bei Bedarf zu konvertieren. Halten Sie eine Datei gedrückt, um sie auszuwählen und dann umzubenennen, zu verschieben oder zu löschen. Beim Löschen ist eine Bestätigung erforderlich.</string>
     <string name="build_your_send_list">Erstellen Sie Ihre Sendeliste</string>
     <string name="cancel">Abbrechen</string>
     <string name="cancel_all">Alles abbrechen</string>
@@ -104,12 +103,9 @@
     <string name="free_space">%1$s von %2$s frei</string>
     <string name="global">Global</string>
     <string name="guided_tour">Geführte Tour</string>
-    <string name="guided_tour_youtube_engine">Führung, YouTube-Engine</string>
     <string name="headset">Headset</string>
     <string name="headset_not_connected">Headset nicht angeschlossen</string>
     <string name="headset_root">Hauptordner des Headsets</string>
-    <string name="help">Hilfe</string>
-    <string name="if_downloads_start_failing_update_the_youtube">Wenn Downloads fehlschlagen, aktualisieren Sie die YouTube-Engine (yt-dlp %1$s ist integriert).</string>
     <string name="install">Installieren</string>
     <string name="installation_failed">Installation fehlgeschlagen (%1$d)</string>
     <string name="installing">%1$s wird installiert…</string>
@@ -176,7 +172,6 @@
     <string name="resuming_copies">Kopiervorgänge werden fortgesetzt (%1$d)</string>
     <string name="retry">Erneut versuchen</string>
     <string name="retry_all_failed">Alle fehlgeschlagenen Übertragungen wiederholen</string>
-    <string name="review_how_to_connect_your_headset_find">Sehen Sie sich an, wie Sie Ihr Headset anschließen, Audio finden und an Shokz senden.</string>
     <string name="same_sound_on_both_sides">Gleicher Ton auf beiden Seiten</string>
     <string name="save">Speichern</string>
     <string name="save_your_changes">Änderungen speichern?</string>
@@ -194,7 +189,6 @@
     <string name="settings_books_description">Server, Audio und Kapitelankündigungen</string>
     <string name="settings_local_description">Audio für Dateien, die du vom Handy importierst</string>
     <string name="settings_music_description">Konto, Charts und Audio</string>
-    <string name="settings_updates_description">Nach neuen App-Versionen suchen</string>
     <string name="licensing_summary">Der ursprüngliche Quellcode steht unter der MIT-Lizenz. Die APK wird unter GPL-3.0 vertrieben, da sie youtubedl-android enthält.</string>
     <string name="shokz_filler_updated_to">Shokz Filler wurde auf %1$s aktualisiert</string>
     <string name="signed_in_as">Angemeldet als %1$s</string>
@@ -209,7 +203,7 @@
     <string name="stop">Stopp</string>
     <string name="swipe_between_the_top_100_of_your">Wischen Sie zwischen dem Top 100 Ihres Landes, dem Top 100 der Welt und meinen Playlists. Tippen Sie auf die Lupe, um nach Liedern oder Wiedergabelisten zu suchen. Tippen Sie auf den Namen eines Künstlers, um mehr seiner Songs zu sehen.</string>
     <string name="take_audiobooks_with_you">Nehmen Sie Hörbücher mit</string>
-    <string name="tap_the_play_icon_to_listen_first">Tippen Sie auf das Wiedergabesymbol, um zuerst zuzuhören. Tippen Sie auf +, um einen Song zu Ihrer Sendeliste hinzuzufügen, und dann auf „An Shokz senden“, um ihn zu überprüfen, neu anzuordnen und einen Ordner auszuwählen. Tippen Sie erneut auf die aktuelle Registerkarte, um sie zu aktualisieren.</string>
+    <string name="tap_the_play_icon_to_listen_first">Tippen Sie auf das Wiedergabesymbol, um zuerst zuzuhören. Tippen Sie auf +, um einen Song zu Ihrer Sendeliste hinzuzufügen, und dann auf „An Shokz senden“, um ihn zu überprüfen, neu anzuordnen und einen Ordner auszuwählen. Ziehen Sie die Liste nach unten, um sie zu aktualisieren.</string>
     <string name="tap_to_reopen">Zum erneuten Öffnen antippen</string>
     <string name="test_connection">Verbindung testen</string>
     <string name="testing">Verbindung wird geprüft…</string>
@@ -235,10 +229,7 @@
     <string name="transfers_finished_count">Abgeschlossen: %1$d von %2$d</string>
     <string name="type_a_title_or_an_artist_then">Geben Sie einen Titel oder einen Interpreten ein und drücken Sie dann auf „Suchen“.</string>
     <string name="update_available">Update verfügbar</string>
-    <string name="update_engine">YouTube-Engine aktualisieren</string>
-    <string name="update_failed_check_your_connection">Update fehlgeschlagen: Überprüfen Sie Ihre Verbindung</string>
     <string name="updates">Aktualisierungen</string>
-    <string name="updating">Aktualisierung…</string>
     <string name="username">Benutzername</string>
     <string name="variables">Variablen: %1$s</string>
     <string name="version_is_available">Version %1$s ist verfügbar.</string>
@@ -248,11 +239,9 @@
     <string name="watch_downloads_conversions_and_copies_here_the">Verfolge hier Downloads, Konvertierungen und Kopiervorgänge. Der Verlauf bleibt beim erneuten Öffnen der App erhalten. Abgeschlossene Übertragungen kannst du im Menü löschen.</string>
     <string name="welcome_to_shokz_filler">Willkommen bei Shokz Filler</string>
     <string name="what_new">Neuigkeiten</string>
-    <string name="what_new_support">Neuigkeiten und Hilfe</string>
     <string name="you_have_the_latest_version">Sie haben die neueste Version.</string>
-    <string name="yt_dlp_is_ready">yt-dlp %1$s ist fertig</string>
     <string name="settings_sources">Quellen</string>
     <string name="settings_app">App</string>
     <string name="settings_account">Konto</string>
-    <string name="youtube_engine">YouTube-Engine</string>
+    <string name="sort_and_filter">Sortieren und filtern</string>
 </resources>

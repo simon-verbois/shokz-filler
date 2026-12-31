@@ -25,7 +25,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(SystemBarStyle.dark(0), SystemBarStyle.dark(0))
         val app = application as ShokzApp
-        if (savedInstanceState == null && app.settings.config.value.checkUpdates) app.updates.check(quiet = true)
+        if (savedInstanceState == null) {
+            app.refreshEngine()
+            if (app.settings.config.value.checkUpdates) app.updates.check(quiet = true)
+        }
         setContent {
             var destination by rememberSaveable { mutableStateOf<String?>(null) }
             val folderPicker =

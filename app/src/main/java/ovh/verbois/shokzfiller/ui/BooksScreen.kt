@@ -16,9 +16,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -50,7 +51,6 @@ fun BooksScreen(app: ShokzApp, actions: Actions) {
                 GlassTopBar(title = { BarTitle(stringResource(R.string.audiobookshelf)) }) {
                     if (connection != null) {
                         IconButton({ books.searching = true }) { Icon(Icons.Default.Search, stringResource(R.string.search)) }
-                        OverflowMenu(listOf(MenuItem(stringResource(R.string.refresh)) { books.show(books.number, force = true) }))
                     }
                     IconButton(actions.settings) { Icon(Icons.Default.Settings, stringResource(R.string.settings)) }
                 }
@@ -115,7 +115,13 @@ private fun BookLine(app: ShokzApp, book: Audiobook) {
         onClick = { books.toggle(book) },
         leading = { CoverButton(app, bookCover(app, book.id), books.playable(book)) },
     ) {
-        Checkbox(selected, { books.toggle(book) })
+        IconButton({ books.toggle(book) }) {
+            Icon(
+                if (selected) Icons.Default.Check else Icons.Default.Add,
+                if (selected) stringResource(R.string.remove_from_the_send_list) else stringResource(R.string.add_to_the_send_list),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+        }
     }
 }
 

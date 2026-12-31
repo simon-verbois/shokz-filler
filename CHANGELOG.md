@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Pull a list down to refresh it, on the YT Music, audiobooks and headset pages; the Refresh menu entries are gone.
+- Headset: press and hold a file to start selecting; there are no tick boxes before that.
+- Headset: adding MP3 files is a round “+” button, which becomes the rename, move and delete actions when files are selected.
+- Audiobooks are picked like songs: “+” adds one, a tick marks it.
+- The song lists have a sort button with its own icon, in a clearer menu.
+- The Songs and Playlists tabs of the search take the whole width.
+- The YouTube engine now updates itself each time the app is opened; its button in the settings is gone.
+- Songs no longer fail with “the download produced no file” after an interrupted engine update: it repairs itself.
+- Two audiobooks with the same name, or names too long to tell apart, no longer end up in one folder when sent together.
+- Updates, the guided tour, what's new and support are now directly on the first page of the settings.
+
 ## 2026.53.13 - 2026-12-31
 
 - The logo at the top left of the pages is gone, leaving more room for their names.

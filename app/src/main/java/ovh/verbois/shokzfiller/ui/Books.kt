@@ -87,7 +87,9 @@ class Books(private val app: ShokzApp) {
             pages = it.pages
             return
         }
-        page = Listing(loading = true)
+        // Refreshed, the page stays on screen until the new one is there.
+        val shown = page.items.takeIf { force }
+        page = Listing(shown, loading = true)
         job =
             app.scope.launch {
                 try {
@@ -98,7 +100,7 @@ class Books(private val app: ShokzApp) {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    page = Listing(error = e.displayMessage(app) ?: app.getString(R.string.could_not_reach_audiobookshelf))
+                    page = Listing(shown, error = e.displayMessage(app) ?: app.getString(R.string.could_not_reach_audiobookshelf))
                 }
             }
     }

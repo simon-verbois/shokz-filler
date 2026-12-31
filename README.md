@@ -43,16 +43,18 @@ copies them from an Android phone or tablet plugged into the headset over USB OT
 computer.
 
 - **Music**: Top 100 of your country and of the world, song and playlist search, your YouTube Music
-  playlists (sign in), artist pages, sort and filter.
+  playlists (sign in), artist pages, sort and filter. The YouTube engine updates itself when the app opens.
 - **Listen before sending**: songs, audiobooks and headset files, with Android's media controls in the
   notification and on the lock screen.
 - **Send list**: review and reorder, choose or create a folder; files are numbered after the ones
   already there and copied strictly in playback order.
 - **Audiobooks** (Audiobookshelf): one folder per book, one numbered MP3 per chapter, optional
   offline Piper announcement (8 voices, downloaded on first use).
-- **Headset**: free space, folders, rename, move, confirmed delete, add audio files, listen.
+- **Headset**: free space, folders, add audio files, listen; press and hold a file to select, rename, move or
+  delete it (with confirmation).
 - **Transfers**: progress, cancel, retry and resume of interrupted copies. A file already on the
   headset is recognised by its source tag, not by its name.
+- Pull a list down to refresh it.
 - Phone and tablet layouts, guided tour, and updates from GitHub releases.
 - Interface in English, French, Dutch, German and Spanish, following the phone's language.
 

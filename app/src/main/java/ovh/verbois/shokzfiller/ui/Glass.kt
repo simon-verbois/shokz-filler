@@ -1,5 +1,11 @@
 package ovh.verbois.shokzfiller.ui
 
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -532,24 +538,58 @@ fun GlassAlertDialog(
         tonalElevation = 0.dp,
     )
 
+/** Pulling [content] down calls [refresh]; it is told whether the spinner shows the loading already. */
+@Composable
+fun PullBox(loading: Boolean, refresh: () -> Unit, content: @Composable (pulled: Boolean) -> Unit) {
+    val top = LocalListPadding.current.calculateTopPadding()
+    val state = rememberPullToRefreshState()
+    var pulled by remember { mutableStateOf(false) }
+    val busy by rememberUpdatedState(loading)
+    // The spinner stays as long as the load it asked for; one too quick to be seen ends it as well.
+    LaunchedEffect(pulled) {
+        if (!pulled) return@LaunchedEffect
+        withTimeoutOrNull(1_000) { snapshotFlow { busy }.first { it } }
+        snapshotFlow { busy }.first { !it }
+        pulled = false
+    }
+    PullToRefreshBox(
+        isRefreshing = pulled,
+        onRefresh = {
+            pulled = true
+            refresh()
+        },
+        modifier = Modifier.fillMaxSize(),
+        state = state,
+        indicator = {
+            // Below the header, which lies over the list.
+            PullToRefreshDefaults.Indicator(state, pulled, Modifier.align(Alignment.TopCenter).padding(top = top))
+        },
+    ) {
+        content(pulled)
+    }
+}
+
 /** A list passing under the glass, with its loading bar, error and empty message. */
 @Composable
-fun <T> GlassList(listing: Listing<T>, empty: String, retry: () -> Unit, rows: LazyListScope.() -> Unit) {
+fun <T> GlassList(listing: Listing<T>, empty: String, retry: () -> Unit, refresh: () -> Unit = retry, rows: LazyListScope.() -> Unit) {
     val padding = LocalListPadding.current
-    if (!listing.loading && listing.error.isEmpty() && listing.items?.isEmpty() == true) {
-        Box(Modifier.fillMaxSize().padding(padding)) { Hint(empty) }
-        return
-    }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
-        if (listing.loading) item { LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) }
-        if (listing.error.isNotEmpty()) {
-            item {
-                Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(listing.error, Modifier.weight(1f), color = MaterialTheme.colorScheme.error)
-                    TextButton(retry) { Text(stringResource(R.string.retry)) }
+    PullBox(listing.loading, refresh) { pulled ->
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
+            // An empty list can be pulled too.
+            if (!listing.loading && listing.error.isEmpty() && listing.items?.isEmpty() == true) {
+                item { Box(Modifier.fillParentMaxSize()) { Hint(empty) } }
+                return@LazyColumn
+            }
+            if (listing.loading && !pulled) item { LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) }
+            if (listing.error.isNotEmpty()) {
+                item {
+                    Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(listing.error, Modifier.weight(1f), color = MaterialTheme.colorScheme.error)
+                        TextButton(retry) { Text(stringResource(R.string.retry)) }
+                    }
                 }
             }
+            rows()
         }
-        rows()
     }
 }

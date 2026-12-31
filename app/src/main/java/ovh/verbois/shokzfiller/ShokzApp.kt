@@ -5,16 +5,20 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.OpenableColumns
+import android.util.Log
 import androidx.core.net.toUri
 import java.io.File
 import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ovh.verbois.shokzfiller.books.Audiobookshelf
 import ovh.verbois.shokzfiller.books.BookExport
+import ovh.verbois.shokzfiller.books.BookFolders
 import ovh.verbois.shokzfiller.books.Connection
 import ovh.verbois.shokzfiller.core.Audiobook
 import ovh.verbois.shokzfiller.core.Naming
@@ -86,6 +90,7 @@ class ShokzApp : Application() {
             { Installer.install(this, it) }, scope)
     }
 
+    private val bookFolders = BookFolders()
     val browser by lazy { Browser(this) }
     val books by lazy { Books(this) }
     val files by lazy { Files(this) }
@@ -96,6 +101,19 @@ class ShokzApp : Application() {
         account.value = settings.bookConnection()?.let(::bookClient)
         session.value = settings.value("youtube")
         cleanWork()
+    }
+
+    /** Brings yt-dlp up to date; without a network, the one already there goes on serving. */
+    fun refreshEngine() {
+        scope.launch {
+            try {
+                engine.update()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("ShokzApp", "yt-dlp was not updated", e)
+            }
+        }
     }
 
     /** Leftovers of a killed process, except the sources of copies that can still be resumed. */
@@ -205,26 +223,10 @@ class ShokzApp : Application() {
             val folder =
                 withContext(Dispatchers.IO) {
                     val root = folder() ?: throw IOException(getString(R.string.choose_the_headset_folder_first))
-                    bookFolder(root, book)
+                    bookFolders.choose(root, book)
                 }
             queue.add(transfers, folder)
         }
-    }
-
-    private fun bookFolder(root: SafFolder, book: Audiobook): String {
-        val names = root.names()
-        var candidate = book.folderName
-        var number = 2
-        while (true) {
-            val existing = root.folder(candidate, create = false) ?: break
-            val files = existing.list().filter { !it.isFolder && it.name.endsWith(".mp3", true) }
-            val first = files.minByOrNull { it.name }
-            val source = first?.let { existing.file(it.name)?.read()?.use(ovh.verbois.shokzfiller.core.Id3::sourceId) }
-            if (first == null || source.orEmpty().startsWith("audiobook:${book.id}:")) break
-            candidate = Naming.sanitize("${book.folderName} ${number++}", 90)
-            if (candidate !in names) break
-        }
-        return candidate
     }
 
     /** Adds audio files of the phone to [destination]; compliant MP3s are copied untouched. */

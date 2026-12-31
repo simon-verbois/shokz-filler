@@ -20,6 +20,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -44,6 +45,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
@@ -77,9 +79,6 @@ private enum class Part(val title: Int, val description: Int) {
     YouTube(R.string.youtube_music, R.string.settings_music_description),
     Books(R.string.audiobookshelf, R.string.settings_books_description),
     LocalFiles(R.string.local_mp3_files, R.string.settings_local_description),
-    Updates(R.string.updates, R.string.settings_updates_description),
-    Help(R.string.help, R.string.guided_tour_youtube_engine),
-    About(R.string.about, R.string.what_new_support),
 }
 
 @Composable
@@ -133,17 +132,6 @@ fun SettingsScreen(app: ShokzApp, actions: Actions, onClose: () -> Unit) {
                                     draft = draft.copy(sameAudioLocal = it)
                                 }
                             }
-                        Part.Updates -> Updates(app, actions, draft) { draft = it }
-                        Part.Help -> {
-                            SettingsCard(stringResource(R.string.guided_tour)) {
-                                CardBody {
-                                    Caption(stringResource(R.string.review_how_to_connect_your_headset_find))
-                                    FilledTonalButton(actions.tour, Modifier.fillMaxWidth()) { Text(stringResource(R.string.guided_tour)) }
-                                }
-                            }
-                            SettingsCard(stringResource(R.string.youtube_engine)) { CardBody { Engine(app) } }
-                        }
-                        Part.About -> About()
                     }
                 }
             }
@@ -159,7 +147,7 @@ fun SettingsScreen(app: ShokzApp, actions: Actions, onClose: () -> Unit) {
                     val shown = open ?: Part.YouTube
                     Row(Modifier.fillMaxSize()) {
                         Column(Modifier.width(340.dp).fillMaxHeight().verticalScroll(listScroll).padding(LocalListPadding.current)) {
-                            Index(app, draft, shown) { part = it }
+                            Index(app, actions, draft, shown, { draft = it }) { part = it }
                         }
                         VerticalDivider()
                         Box(Modifier.weight(1f)) { sub(shown) }
@@ -167,7 +155,7 @@ fun SettingsScreen(app: ShokzApp, actions: Actions, onClose: () -> Unit) {
                 }
                 open == null ->
                     Column(Modifier.fillMaxSize().verticalScroll(listScroll).padding(LocalListPadding.current)) {
-                        Column(Modifier.readable(FORM_WIDTH)) { Index(app, draft, null) { part = it } }
+                        Column(Modifier.readable(FORM_WIDTH)) { Index(app, actions, draft, null, { draft = it }) { part = it } }
                     }
                 else -> sub(open)
             }
@@ -226,7 +214,14 @@ fun SettingsScreen(app: ShokzApp, actions: Actions, onClose: () -> Unit) {
 
 /** The list of sub-pages, each with what it is currently set to. */
 @Composable
-private fun Index(app: ShokzApp, draft: Config, shown: Part?, open: (Part) -> Unit) {
+private fun Index(
+    app: ShokzApp,
+    actions: Actions,
+    draft: Config,
+    shown: Part?,
+    onChange: (Config) -> Unit,
+    open: (Part) -> Unit,
+) {
     val cookies by app.youtubeCookies.collectAsState()
     val connection by app.connection.collectAsState()
 
@@ -249,13 +244,53 @@ private fun Index(app: ShokzApp, draft: Config, shown: Part?, open: (Part) -> Un
             row(Part.LocalFiles, R.drawable.ic_folder,
                 if (draft.sameAudioLocal) stringResource(R.string.same_sound_on_both_sides) else stringResource(R.string.stereo))
         }
-        SettingsCard(stringResource(R.string.settings_app)) {
-            row(Part.Updates, R.drawable.ic_download, stringResource(R.string.version_number, BuildConfig.VERSION_NAME))
-            Hairline(64)
-            row(Part.Help, R.drawable.ic_help)
-            Hairline(64)
-            row(Part.About, R.drawable.ic_info)
+        AppCard(app, actions, draft, onChange)
+    }
+}
+
+/** Too little for pages of their own: updates, help and the rest sit on the first one. */
+@Composable
+private fun AppCard(app: ShokzApp, actions: Actions, draft: Config, onChange: (Config) -> Unit) {
+    val context = LocalContext.current
+    val browser = LocalUriHandler.current
+    val state by app.updates.state.collectAsState()
+    var changelog by remember { mutableStateOf<String?>(null) }
+    SettingsCard(stringResource(R.string.settings_app)) {
+        SwitchRow(stringResource(R.string.check_for_updates_at_startup),
+            stringResource(R.string.check_for_a_new_app_version_when), draft.checkUpdates) {
+            onChange(draft.copy(checkUpdates = it))
         }
+        Hairline()
+        LinkRow(stringResource(R.string.check_now), stringResource(R.string.version_number, BuildConfig.VERSION_NAME),
+            painterResource(R.drawable.ic_download)) {
+            if (state.stage != UpdateStage.Checking && state.stage != UpdateStage.Downloading) app.updates.check()
+        }
+        if (state.stage != UpdateStage.Idle) CardBody { UpdateStatus(app, actions) }
+        Hairline(64)
+        LinkRow(stringResource(R.string.guided_tour), null, painterResource(R.drawable.ic_help), onClick = actions.tour)
+        Hairline(64)
+        LinkRow(stringResource(R.string.what_new), null, painterResource(R.drawable.ic_info)) {
+            changelog = context.assets.open("CHANGELOG.md").bufferedReader().readText()
+        }
+        Hairline(64)
+        LinkRow(stringResource(R.string.buy_me_a_coffee), null, rememberVectorPainter(Icons.Default.Favorite)) {
+            browser.openUri(SUPPORT_URL)
+        }
+    }
+    Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { Caption(stringResource(R.string.licensing_summary)) }
+    changelog?.let { text ->
+        GlassAlertDialog(
+            onDismissRequest = { changelog = null },
+            title = { Text(stringResource(R.string.what_new)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text(text.lineSequence().filterNot { it.startsWith("# ") }.joinToString("\n") { line ->
+                        line.removePrefix("## ").replace("**", "").replaceFirst(Regex("^- "), "• ")
+                    }.trim())
+                }
+            },
+            confirmButton = { TextButton({ changelog = null }) { Text(stringResource(R.string.close)) } },
+        )
     }
 }
 
@@ -472,26 +507,6 @@ private fun Announcements(app: ShokzApp, draft: Config, onChange: (Config) -> Un
     }
 }
 
-@Composable
-private fun Updates(app: ShokzApp, actions: Actions, draft: Config, onChange: (Config) -> Unit) {
-    val state by app.updates.state.collectAsState()
-    SettingsCard(stringResource(R.string.version_number, BuildConfig.VERSION_NAME)) {
-        SwitchRow(stringResource(R.string.check_for_updates_at_startup),
-            stringResource(R.string.check_for_a_new_app_version_when), draft.checkUpdates) {
-            onChange(draft.copy(checkUpdates = it))
-        }
-        Hairline()
-        CardBody {
-            UpdateStatus(app, actions)
-            FilledTonalButton(
-                { app.updates.check() },
-                Modifier.fillMaxWidth(),
-                enabled = state.stage != UpdateStage.Checking && state.stage != UpdateStage.Downloading,
-            ) { Text(stringResource(R.string.check_now)) }
-        }
-    }
-}
-
 /** Where the update stands. A dialog has its own row for the [buttons]. */
 @Composable
 fun UpdateStatus(app: ShokzApp, actions: Actions, buttons: Boolean = true) {
@@ -552,64 +567,5 @@ fun UpdateButton(app: ShokzApp, actions: Actions, modifier: Modifier = Modifier)
                 }
             }
         else -> Unit
-    }
-}
-
-@Composable
-private fun Engine(app: ShokzApp) {
-    val resources = LocalResources.current
-    val scope = rememberCoroutineScope()
-    var message by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
-    Caption(resources.getString(R.string.if_downloads_start_failing_update_the_youtube, BuildConfig.YTDLP_VERSION))
-    FilledTonalButton(
-        {
-            busy = true
-            scope.launch {
-                message =
-                    try {
-                        resources.getString(R.string.yt_dlp_is_ready, app.engine.update())
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        resources.getString(R.string.update_failed_check_your_connection)
-                    }
-                busy = false
-            }
-        },
-        Modifier.fillMaxWidth(),
-        enabled = !busy,
-    ) { Text(if (busy) resources.getString(R.string.updating) else resources.getString(R.string.update_engine)) }
-    if (message.isNotEmpty()) Caption(message)
-}
-
-@Composable
-private fun About() {
-    val context = LocalContext.current
-    val browser = LocalUriHandler.current
-    var changelog by remember { mutableStateOf<String?>(null) }
-    SettingsCard {
-        CardBody {
-            FilledTonalButton(
-                { changelog = context.assets.open("CHANGELOG.md").bufferedReader().readText() },
-                Modifier.fillMaxWidth(),
-            ) { Text(stringResource(R.string.what_new)) }
-            Button({ browser.openUri(SUPPORT_URL) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.buy_me_a_coffee)) }
-            Caption(stringResource(R.string.licensing_summary))
-        }
-    }
-    changelog?.let { text ->
-        GlassAlertDialog(
-            onDismissRequest = { changelog = null },
-            title = { Text(stringResource(R.string.what_new)) },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    Text(text.lineSequence().filterNot { it.startsWith("# ") }.joinToString("\n") { line ->
-                        line.removePrefix("## ").replace("**", "").replaceFirst(Regex("^- "), "• ")
-                    }.trim())
-                }
-            },
-            confirmButton = { TextButton({ changelog = null }) { Text(stringResource(R.string.close)) } },
-        )
     }
 }

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="a_folder_cannot_be_placed_inside_another">Un dossier ne peut pas être placé dans un autre dossier</string>
-    <string name="about">À propos</string>
     <string name="add_a_spoken_introduction_before_each_exported">Ajoutez une introduction orale avant chaque chapitre exporté.</string>
     <string name="add_all_to_the_send_list">Tout ajouter à la liste d\'envoi</string>
     <string name="add_mp3">Ajouter MP3</string>
@@ -31,7 +30,7 @@
     <string name="audiobookshelf_storage_full">Pas assez d\'espace libre sur le téléphone</string>
     <string name="automatic_detected_from_your_connection">Automatique (d’après votre connexion)</string>
     <string name="back">Retour</string>
-    <string name="browse_the_headset_listen_to_a_file">Parcourez le casque, écoutez un fichier ou utilisez Ajouter MP3 pour importer l\'audio de votre téléphone, converti si nécessaire. Sélectionnez les fichiers pour les renommer, les déplacer ou les supprimer ; la suppression demande une confirmation.</string>
+    <string name="browse_the_headset_listen_to_a_file">Parcourez le casque, écoutez un fichier ou utilisez le bouton + pour importer l\'audio de votre téléphone, converti si nécessaire. Maintenez le doigt sur un fichier pour le sélectionner, puis renommez, déplacez ou supprimez ; la suppression demande une confirmation.</string>
     <string name="build_your_send_list">Construisez votre liste d\'envoi</string>
     <string name="cancel">Annuler</string>
     <string name="cancel_all">Tout annuler</string>
@@ -104,12 +103,9 @@
     <string name="free_space">%1$s libres sur %2$s</string>
     <string name="global">Mondial</string>
     <string name="guided_tour">Visite guidée</string>
-    <string name="guided_tour_youtube_engine">Visite guidée, moteur YouTube</string>
     <string name="headset">Casque</string>
     <string name="headset_not_connected">Casque non connecté</string>
     <string name="headset_root">Racine du casque</string>
-    <string name="help">Aide</string>
-    <string name="if_downloads_start_failing_update_the_youtube">Si les téléchargements échouent, mettez à jour le moteur YouTube (yt-dlp %1$s est intégré).</string>
     <string name="install">Installer</string>
     <string name="installation_failed">Échec de l\'installation (%1$d)</string>
     <string name="installing">Installation de %1$s…</string>
@@ -176,7 +172,6 @@
     <string name="resuming_copies">Reprise des copies (%1$d)</string>
     <string name="retry">Réessayer</string>
     <string name="retry_all_failed">Réessayer tous les transferts en échec</string>
-    <string name="review_how_to_connect_your_headset_find">Découvrez comment connecter votre casque, rechercher l\'audio et l\'envoyer à Shokz.</string>
     <string name="same_sound_on_both_sides">Même son des deux côtés</string>
     <string name="save">Enregistrer</string>
     <string name="save_your_changes">Enregistrer vos modifications ?</string>
@@ -194,7 +189,6 @@
     <string name="settings_books_description">Serveur, audio et annonces de chapitre</string>
     <string name="settings_local_description">Audio des fichiers importés du téléphone</string>
     <string name="settings_music_description">Compte, classements et audio</string>
-    <string name="settings_updates_description">Recherche de nouvelles versions de l’application</string>
     <string name="licensing_summary">Le code source original est disponible sous licence MIT. L’APK est distribué sous licence GPL-3.0, car il inclut youtubedl-android.</string>
     <string name="shokz_filler_updated_to">Shokz Filler mis à jour vers %1$s</string>
     <string name="signed_in_as">Connecté en tant que %1$s</string>
@@ -209,7 +203,7 @@
     <string name="stop">Arrêter</string>
     <string name="swipe_between_the_top_100_of_your">Faites glisser votre doigt entre le Top 100 de votre pays, le Top 100 du monde et Mes playlists. Appuyez sur la loupe pour rechercher des chansons ou des listes de lecture ; appuyez sur le nom d\'un artiste pour voir plus de ses chansons.</string>
     <string name="take_audiobooks_with_you">Emportez des livres audio avec vous</string>
-    <string name="tap_the_play_icon_to_listen_first">Appuyez sur l\'icône de lecture pour écouter en premier. Appuyez sur + pour ajouter une chanson à votre liste d\'envoi, puis sur Envoyer à Shokz pour consulter, réorganiser et choisir un dossier. Appuyez à nouveau sur l\'onglet actuel pour l\'actualiser.</string>
+    <string name="tap_the_play_icon_to_listen_first">Appuyez sur l\'icône de lecture pour écouter en premier. Appuyez sur + pour ajouter une chanson à votre liste d\'envoi, puis sur Envoyer à Shokz pour consulter, réorganiser et choisir un dossier. Tirez la liste vers le bas pour l\'actualiser.</string>
     <string name="tap_to_reopen">Appuyez pour rouvrir</string>
     <string name="test_connection">Tester la connexion</string>
     <string name="testing">Test en cours…</string>
@@ -235,10 +229,7 @@
     <string name="transfers_finished_count">Terminés : %1$d sur %2$d</string>
     <string name="type_a_title_or_an_artist_then">Tapez un titre ou un artiste, puis appuyez sur Rechercher.</string>
     <string name="update_available">Mise à jour disponible</string>
-    <string name="update_engine">Mettre à jour le moteur</string>
-    <string name="update_failed_check_your_connection">Échec de la mise à jour : vérifiez votre connexion</string>
     <string name="updates">Mises à jour</string>
-    <string name="updating">Mise à jour…</string>
     <string name="username">Nom d\'utilisateur</string>
     <string name="variables">Variables : %1$s</string>
     <string name="version_is_available">La version %1$s est disponible.</string>
@@ -248,11 +239,9 @@
     <string name="watch_downloads_conversions_and_copies_here_the">Suivez ici les téléchargements, les conversions et les copies. L’historique reste disponible quand vous rouvrez l’application. Le menu permet d’effacer les transferts terminés.</string>
     <string name="welcome_to_shokz_filler">Bienvenue sur Shokz Filler</string>
     <string name="what_new">Nouveautés</string>
-    <string name="what_new_support">Nouveautés et assistance</string>
     <string name="you_have_the_latest_version">Vous disposez de la dernière version.</string>
-    <string name="yt_dlp_is_ready">yt-dlp %1$s est prêt</string>
     <string name="settings_sources">Sources</string>
     <string name="settings_app">Application</string>
     <string name="settings_account">Compte</string>
-    <string name="youtube_engine">Moteur YouTube</string>
+    <string name="sort_and_filter">Trier et filtrer</string>
 </resources>

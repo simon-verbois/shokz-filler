@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="a_folder_cannot_be_placed_inside_another">Een map kan niet in een andere map worden geplaatst</string>
-    <string name="about">Over</string>
     <string name="add_a_spoken_introduction_before_each_exported">Voeg een gesproken inleiding toe vóór elk geëxporteerd hoofdstuk.</string>
     <string name="add_all_to_the_send_list">Voeg alles toe aan de verzendlijst</string>
     <string name="add_mp3">MP3 toevoegen</string>
@@ -31,7 +30,7 @@
     <string name="audiobookshelf_storage_full">Onvoldoende vrije ruimte op de telefoon</string>
     <string name="automatic_detected_from_your_connection">Automatisch (via je verbinding)</string>
     <string name="back">Terug</string>
-    <string name="browse_the_headset_listen_to_a_file">Blader door de headset, luister naar een bestand of gebruik Add MP3 om audio van uw telefoon te importeren en indien nodig te converteren. Selecteer bestanden om ze te hernoemen, verplaatsen of verwijderen; verwijdering vraagt ​​om bevestiging.</string>
+    <string name="browse_the_headset_listen_to_a_file">Blader door de headset, luister naar een bestand of gebruik de knop + om audio van uw telefoon te importeren en indien nodig te converteren. Houd een bestand ingedrukt om het te selecteren en daarna te hernoemen, verplaatsen of verwijderen; verwijdering vraagt ​​om bevestiging.</string>
     <string name="build_your_send_list">Bouw uw verzendlijst</string>
     <string name="cancel">Annuleer</string>
     <string name="cancel_all">Alles annuleren</string>
@@ -104,12 +103,9 @@
     <string name="free_space">%1$s vrij van %2$s</string>
     <string name="global">Globaal</string>
     <string name="guided_tour">Rondleiding</string>
-    <string name="guided_tour_youtube_engine">Rondleiding, YouTube-engine</string>
     <string name="headset">Headset</string>
     <string name="headset_not_connected">Koptelefoon niet aangesloten</string>
     <string name="headset_root">Hoofdmap van de headset</string>
-    <string name="help">Hulp</string>
-    <string name="if_downloads_start_failing_update_the_youtube">Als het downloaden mislukt, update dan de YouTube-engine (yt-dlp %1$s is ingebouwd).</string>
     <string name="install">Installeren</string>
     <string name="installation_failed">Installatie mislukt (%1$d)</string>
     <string name="installing">%1$s installeren…</string>
@@ -176,7 +172,6 @@
     <string name="resuming_copies">Kopieën hervatten (%1$d)</string>
     <string name="retry">Opnieuw proberen</string>
     <string name="retry_all_failed">Alle mislukte overdrachten opnieuw proberen</string>
-    <string name="review_how_to_connect_your_headset_find">Bekijk hoe u uw headset aansluit, audio zoekt en deze naar de Shokz verzendt.</string>
     <string name="same_sound_on_both_sides">Hetzelfde geluid aan beide kanten</string>
     <string name="save">Opslaan</string>
     <string name="save_your_changes">Uw wijzigingen opslaan?</string>
@@ -194,7 +189,6 @@
     <string name="settings_books_description">Server, audio en hoofdstukaankondigingen</string>
     <string name="settings_local_description">Audio van bestanden die je vanaf je telefoon importeert</string>
     <string name="settings_music_description">Account, hitlijsten en audio</string>
-    <string name="settings_updates_description">Zoeken naar nieuwe appversies</string>
     <string name="licensing_summary">De oorspronkelijke broncode is beschikbaar onder de MIT-licentie. De APK wordt verspreid onder GPL-3.0 omdat deze youtubedl-android bevat.</string>
     <string name="shokz_filler_updated_to">Shokz Filler bijgewerkt naar %1$s</string>
     <string name="signed_in_as">Aangemeld als %1$s</string>
@@ -209,7 +203,7 @@
     <string name="stop">Stop</string>
     <string name="swipe_between_the_top_100_of_your">Veeg tussen de Top 100 van jouw land, de Top 100 van de wereld en Mijn afspeellijsten. Tik op het vergrootglas om naar nummers of afspeellijsten te zoeken; tik op de naam van een artiest om meer van hun nummers te zien.</string>
     <string name="take_audiobooks_with_you">Neem luisterboeken mee</string>
-    <string name="tap_the_play_icon_to_listen_first">Tik op het afspeelpictogram om eerst te luisteren. Tik op + om een ​​nummer aan uw verzendlijst toe te voegen en vervolgens op Verzenden naar Shokz om het te bekijken, opnieuw te ordenen en een map te kiezen. Tik nogmaals op het huidige tabblad om het te vernieuwen.</string>
+    <string name="tap_the_play_icon_to_listen_first">Tik op het afspeelpictogram om eerst te luisteren. Tik op + om een ​​nummer aan uw verzendlijst toe te voegen en vervolgens op Verzenden naar Shokz om het te bekijken, opnieuw te ordenen en een map te kiezen. Trek de lijst omlaag om te vernieuwen.</string>
     <string name="tap_to_reopen">Tik om opnieuw te openen</string>
     <string name="test_connection">Verbinding testen</string>
     <string name="testing">Verbinding testen…</string>
@@ -235,10 +229,7 @@
     <string name="transfers_finished_count">Voltooid: %1$d van %2$d</string>
     <string name="type_a_title_or_an_artist_then">Typ een titel of artiest en druk vervolgens op Zoeken.</string>
     <string name="update_available">Update beschikbaar</string>
-    <string name="update_engine">YouTube-engine bijwerken</string>
-    <string name="update_failed_check_your_connection">Update mislukt: controleer uw verbinding</string>
     <string name="updates">Updates</string>
-    <string name="updating">Updaten…</string>
     <string name="username">Gebruikersnaam</string>
     <string name="variables">Variabelen: %1$s</string>
     <string name="version_is_available">Versie %1$s is beschikbaar.</string>
@@ -248,11 +239,9 @@
     <string name="watch_downloads_conversions_and_copies_here_the">Volg hier downloads, conversies en kopieën. Als je de app opnieuw opent, staat de geschiedenis er nog. Via het menu wis je voltooide overdrachten.</string>
     <string name="welcome_to_shokz_filler">Welkom bij Shokz Filler</string>
     <string name="what_new">Nieuw in de app</string>
-    <string name="what_new_support">Nieuw in de app en ondersteuning</string>
     <string name="you_have_the_latest_version">Je hebt de nieuwste versie.</string>
-    <string name="yt_dlp_is_ready">yt-dlp %1$s is klaar</string>
     <string name="settings_sources">Bronnen</string>
     <string name="settings_app">App</string>
     <string name="settings_account">Account</string>
-    <string name="youtube_engine">YouTube-engine</string>
+    <string name="sort_and_filter">Sorteren en filteren</string>
 </resources>
