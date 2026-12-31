@@ -246,7 +246,7 @@ private fun Home(
             Box(Modifier.fillMaxHeight().readable().then(dockRefraction?.behind ?: Modifier)) {
                 CompositionLocalProvider(LocalBottomBars provides with(density) { bars.toDp() }) {
                     // Beside the rail, whose lens does not slide, pages replace each other.
-                    PageSlide(current, slide = !wide, Modifier.fillMaxSize()) { i ->
+                    PageSlide(current, items.size, slide = !wide, lens, { onPage(items[it].first) }, Modifier.fillMaxSize()) { i ->
                         val shown = items[i].first
                         pages.SaveableStateProvider(shown.name) {
                             when (shown) {

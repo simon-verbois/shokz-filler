@@ -93,7 +93,7 @@
     <string name="duration">Dauer</string>
     <string name="each_book_becomes_a_folder_with_one">Jedes Buch wird zu einem Ordner mit einem MP3 pro Kapitel.</string>
     <string name="failed">Fehlgeschlagen</string>
-    <string name="fill_your_shokz_headphones_with_music_and">Fülle dein Shokz-Headset direkt vom Handy aus mit Musik und Hörbüchern. Über die Navigationsleiste erreichst du Musik, Hörbücher, die Dateien auf dem Headset und die Übertragungen.</string>
+    <string name="fill_your_shokz_headphones_with_music_and">Fülle dein Shokz-Headset direkt vom Handy aus mit Musik und Hörbüchern. Über die Navigationsleiste erreichst du Musik, Hörbücher, die Dateien auf dem Headset und die Übertragungen. Wische, um von einer Seite zur nächsten zu wechseln.</string>
     <string name="filter_by_title_artist_or_album">Filtern Sie nach Titel, Künstler oder Album</string>
     <string name="filter_this_list">Filtern Sie diese Liste</string>
     <string name="find_your_music">Finden Sie Ihre Musik</string>

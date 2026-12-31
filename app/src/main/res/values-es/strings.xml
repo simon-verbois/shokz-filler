@@ -93,7 +93,7 @@
     <string name="duration">Duración</string>
     <string name="each_book_becomes_a_folder_with_one">Cada libro se convierte en una carpeta con un MP3 por capítulo.</string>
     <string name="failed">Fallido</string>
-    <string name="fill_your_shokz_headphones_with_music_and">Llena tus auriculares Shokz con música y audiolibros desde tu móvil. La barra de navegación te lleva a la música, los audiolibros, los archivos de los auriculares y las transferencias.</string>
+    <string name="fill_your_shokz_headphones_with_music_and">Llena tus auriculares Shokz con música y audiolibros desde tu móvil. La barra de navegación te lleva a la música, los audiolibros, los archivos de los auriculares y las transferencias. Desliza el dedo para pasar de una página a otra.</string>
     <string name="filter_by_title_artist_or_album">Filtrar por título, artista o álbum</string>
     <string name="filter_this_list">Filtrar esta lista</string>
     <string name="find_your_music">Encuentra tu música</string>

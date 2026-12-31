@@ -29,7 +29,7 @@ fun versionCode(version: String): Int? {
     return parts[0] * 1_000_000 + parts[1] * 10_000 + parts[2]
 }
 
-const val REPOSITORY = "simon-verbois/shokz-filler-android"
+const val REPOSITORY = "verboiserie/shokz-filler"
 
 /** Finds newer releases on GitHub and downloads them, verified against their published SHA-256. */
 class GithubReleases(

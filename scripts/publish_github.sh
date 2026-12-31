@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 tag="$(tr -d '\r\n' <VERSION)"
-repository="simon-verbois/shokz-filler-android"
+repository="verboiserie/shokz-filler"
 [[ "$(git rev-parse "${tag}^{commit}")" == "$(git rev-parse HEAD)" ]] || { echo "HEAD is not the ${tag} release." >&2; exit 1; }
 ls dist/*.apk >/dev/null
 

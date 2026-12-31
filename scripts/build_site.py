@@ -13,7 +13,7 @@ from string import Template
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "docs"
 OUTPUT = ROOT / "build" / "site"
-BASE_URL = "https://simon-verbois.github.io/shokz-filler-android/"
+BASE_URL = "https://verboiserie.github.io/shokz-filler/"
 LANGUAGES = {"en": "English", "fr": "Français", "nl": "Nederlands", "de": "Deutsch", "es": "Español"}
 
 

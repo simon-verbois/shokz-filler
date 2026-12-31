@@ -1,22 +1,22 @@
 <a id="readme-top"></a>
 
 <div align="center">
-  <a href="https://simon-verbois.github.io/shokz-filler-android/">
-    <img src="docs/assets/logo.svg" alt="Shokz Filler for Android logo" width="80" height="80">
+  <a href="https://verboiserie.github.io/shokz-filler/">
+    <img src="docs/assets/logo.png" alt="Shokz Filler for Android logo" width="80" height="80">
   </a>
   <h1>Shokz Filler for Android</h1>
   <p>Fill a Shokz headset plugged into your phone or tablet with music and audiobooks.</p>
   <p>
     <a href="#getting-started"><strong>Get started</strong></a>
-    · <a href="https://simon-verbois.github.io/shokz-filler-android/">Website</a>
-    · <a href="https://github.com/simon-verbois/shokz-filler-android/issues">Report an issue</a>
+    · <a href="https://verboiserie.github.io/shokz-filler/">Website</a>
+    · <a href="https://github.com/verboiserie/shokz-filler/issues">Report an issue</a>
   </p>
 </div>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="Source license: MIT"></a>
   <a href="#prerequisites"><img src="https://img.shields.io/badge/Android-8.0%2B-3ddc84" alt="Android 8.0 or newer"></a>
-  <a href="https://github.com/simon-verbois/shokz-filler-android/releases/latest"><img src="https://img.shields.io/github/v/release/simon-verbois/shokz-filler-android" alt="Latest release"></a>
+  <a href="https://github.com/verboiserie/shokz-filler/releases/latest"><img src="https://img.shields.io/github/v/release/verboiserie/shokz-filler" alt="Latest release"></a>
 </p>
 
 <details>
@@ -36,12 +36,11 @@
 
 ## About the project
 
-[![Music chart with songs selected, headset content and audiobook list, with demo data](docs/screenshots/overview.webp)](https://simon-verbois.github.io/shokz-filler-android/)
+[![Music chart with songs selected, headset content and audiobook list, with demo data](docs/screenshots/overview.webp)](https://verboiserie.github.io/shokz-filler/)
 
 Shokz headsets with MP3 storage only need files, in the right order. This application prepares and
 copies them from an Android phone or tablet plugged into the headset over USB OTG, without a
-computer. It is the companion of the [desktop application](https://github.com/simon-verbois/shokz-filler),
-with the same features and file layout, and no shared code.
+computer.
 
 - **Music**: Top 100 of your country and of the world, song and playlist search, your YouTube Music
   playlists (sign in), artist pages, sort and filter.
@@ -75,7 +74,7 @@ Output is MP3 CBR 192 kbps, 44.1 kHz. Nothing on the headset is ever overwritten
 
 ### Installation
 
-1. From the [latest release](https://github.com/simon-verbois/shokz-filler-android/releases/latest),
+1. From the [latest release](https://github.com/verboiserie/shokz-filler/releases/latest),
    download `Shokz-Filler-android-arm64-v8a.apk` (`x86_64` is for emulators).
 2. Open the file and allow your browser or file manager to install applications.
 3. Plug the headset in USB mode, open **Headset**, tap **Choose headset** and confirm the folder.
@@ -103,12 +102,12 @@ Limits:
 
 ## Roadmap
 
-See [open issues](https://github.com/simon-verbois/shokz-filler-android/issues) and
+See [open issues](https://github.com/verboiserie/shokz-filler/issues) and
 [CHANGELOG.md](CHANGELOG.md).
 
 ## Contributing
 
-Report problems in the [issues](https://github.com/simon-verbois/shokz-filler-android/issues) with
+Report problems in the [issues](https://github.com/verboiserie/shokz-filler/issues) with
 your Android version, device and the message shown. To propose a change, set up the project with
 [docs/development.md](docs/development.md) and run:
 
@@ -134,8 +133,8 @@ Reporting issues, sharing the project and contributing also help.
 
 ## Contact
 
-[Simon Verbois](https://github.com/simon-verbois) ·
-[Project issues](https://github.com/simon-verbois/shokz-filler-android/issues)
+[Simon Verbois](https://github.com/verboiserie) ·
+[Project issues](https://github.com/verboiserie/shokz-filler/issues)
 
 ## Acknowledgments
 

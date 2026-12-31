@@ -118,7 +118,7 @@ class FeatureTest {
     fun installsOnlyNewerVerifiedReleases() {
         assertTrue(versionCode("2026.53.2")!! > versionCode("2026.53.1")!!)
         assertNull(versionCode("v1.0"))
-        val base = "https://github.com/simon-verbois/shokz-filler-android/releases/download/2026.53.2/"
+        val base = "https://github.com/verboiserie/shokz-filler/releases/download/2026.53.2/"
         val name = "Shokz-Filler-android-arm64-v8a.apk"
         val apk = "not really an apk".toByteArray()
         val sum = MessageDigest.getInstance("SHA-256").digest(apk).joinToString("") { "%02x".format(it) }
@@ -127,7 +127,7 @@ class FeatureTest {
             {"name":"$name.sha256","browser_download_url":"$base$name.sha256"}]}"""
         fun releases(checksum: String) =
             GithubReleases("arm64-v8a", server(mapOf(
-                "https://api.github.com/repos/simon-verbois/shokz-filler-android/releases/latest" to latest.toByteArray(),
+                "https://api.github.com/repos/verboiserie/shokz-filler/releases/latest" to latest.toByteArray(),
                 base + name to apk, "$base$name.sha256" to "$checksum  $name\n".toByteArray())))
         val good = releases(sum)
         assertNull(good.check("2026.53.2"))
@@ -148,7 +148,7 @@ class FeatureTest {
             {"name":"Shokz-Filler-android-x86_64.apk","browser_download_url":"https://example.org/a.apk"},
             {"name":"Shokz-Filler-android-x86_64.apk.sha256","browser_download_url":"https://example.org/a.sha256"}]}"""
         val release = GithubReleases("x86_64", server(mapOf(
-            "https://api.github.com/repos/simon-verbois/shokz-filler-android/releases/latest" to latest.toByteArray())))
+            "https://api.github.com/repos/verboiserie/shokz-filler/releases/latest" to latest.toByteArray())))
             .check("2026.53.1")!!
         assertTrue(!release.installable)
     }

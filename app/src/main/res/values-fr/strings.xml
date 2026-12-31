@@ -93,7 +93,7 @@
     <string name="duration">Durée</string>
     <string name="each_book_becomes_a_folder_with_one">Chaque livre devient un dossier avec un MP3 par chapitre.</string>
     <string name="failed">Échec</string>
-    <string name="fill_your_shokz_headphones_with_music_and">Remplissez votre casque Shokz de musique et de livres audio depuis votre téléphone. La barre de navigation donne accès à la musique, aux livres audio, aux fichiers du casque et aux transferts.</string>
+    <string name="fill_your_shokz_headphones_with_music_and">Remplissez votre casque Shokz de musique et de livres audio depuis votre téléphone. La barre de navigation donne accès à la musique, aux livres audio, aux fichiers du casque et aux transferts. Faites glisser votre doigt pour passer d\'une page à l\'autre.</string>
     <string name="filter_by_title_artist_or_album">Filtrer par titre, artiste ou album</string>
     <string name="filter_this_list">Filtrer cette liste</string>
     <string name="find_your_music">Trouvez votre musique</string>

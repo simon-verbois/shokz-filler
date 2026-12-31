@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "shokz-filler-android"
+rootProject.name = "shokz-filler"
 include(":app")

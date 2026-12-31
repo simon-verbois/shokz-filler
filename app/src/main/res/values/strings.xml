@@ -95,7 +95,7 @@
     <string name="duration">Duration</string>
     <string name="each_book_becomes_a_folder_with_one">Each book becomes a folder with one MP3 per chapter.</string>
     <string name="failed">Failed</string>
-    <string name="fill_your_shokz_headphones_with_music_and">Fill your Shokz headphones with music and audiobooks, straight from your phone. The navigation bar leads to music, audiobooks, the headset\'s files and transfers.</string>
+    <string name="fill_your_shokz_headphones_with_music_and">Fill your Shokz headphones with music and audiobooks, straight from your phone. The navigation bar leads to music, audiobooks, the headset\'s files and transfers. Swipe to move from one page to the next.</string>
     <string name="filter_by_title_artist_or_album">Filter by title, artist or album</string>
     <string name="filter_this_list">Filter this list</string>
     <string name="find_your_music">Find your music</string>

@@ -3,6 +3,7 @@ package ovh.verbois.shokzfiller
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import ovh.verbois.shokzfiller.ui.PageStrip
+import ovh.verbois.shokzfiller.ui.swipeStep
 
 class PageStripTest {
     private fun PageStrip.now() = places.toMap()
@@ -42,6 +43,28 @@ class PageStripTest {
         strip.show(0)
         strip.show(2)
         assertEquals(mapOf(1 to 0, 0 to -1, 2 to 1), strip.now())
+    }
+
+    @Test
+    fun `a finger pulls in the neighbour, on either side`() {
+        val strip = PageStrip(1)
+        strip.reach(2)
+        assertEquals(mapOf(1 to 0, 2 to 1), strip.now())
+        strip.reach(0)
+        assertEquals(mapOf(1 to 0, 2 to 1, 0 to -1), strip.now())
+        strip.show(2)
+        assertEquals(mapOf(1 to 0, 2 to 1, 0 to -1), strip.now())
+    }
+
+    @Test
+    fun `half a page or a flick turns it, a flick back does not`() {
+        assertEquals(0, swipeStep(0.4f, 0f, 1000f))
+        assertEquals(1, swipeStep(0.6f, 0f, 1000f))
+        assertEquals(-1, swipeStep(-0.6f, 0f, 1000f))
+        assertEquals(1, swipeStep(0.1f, -2000f, 1000f))
+        assertEquals(-1, swipeStep(-0.1f, 2000f, 1000f))
+        assertEquals(0, swipeStep(0.8f, 2000f, 1000f))
+        assertEquals(0, swipeStep(0f, -2000f, 1000f))
     }
 
     @Test

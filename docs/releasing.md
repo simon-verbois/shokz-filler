@@ -1,7 +1,7 @@
 # Publishing a version
 
 The application is in no store. It is installed once by hand from the GitHub releases of
-`simon-verbois/shokz-filler-android`, then updates itself (`update/`).
+`verboiserie/shokz-filler`, then updates itself (`update/`).
 
 ## Version
 
