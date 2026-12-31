@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2026.53.11 - 2026-12-31
+
 - Swipe from one page to the next: past “My playlists” you carry on to Audiobookshelf, the headset and the transfers, and back.
 - New app icon: the headset itself, in glass.
 - The project moved to a new address. Versions up to 2026.53.10 cannot install this update by themselves: download it once from GitHub and install it.
