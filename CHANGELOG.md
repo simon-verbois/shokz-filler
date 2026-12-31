@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2026.53.15 - 2026-12-31
+
 - Fewer ways for the app to close by itself: an unexpected error now says so and leaves it open, and a headset pulled out while being read, a damaged cache or a screen the phone refuses to open are handled.
 - Opening a playlist that holds the same song twice no longer closes the app.
 
