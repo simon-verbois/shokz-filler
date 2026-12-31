@@ -256,4 +256,8 @@
     <string name="youtube_music" translatable="false">YouTube Music</string>
     <string name="yt_dlp_is_ready">yt-dlp %1$s is ready</string>
     <string name="yt_music" translatable="false">YT Music</string>
+    <string name="settings_sources">Sources</string>
+    <string name="settings_app">App</string>
+    <string name="settings_account">Account</string>
+    <string name="youtube_engine">YouTube engine</string>
 </resources>

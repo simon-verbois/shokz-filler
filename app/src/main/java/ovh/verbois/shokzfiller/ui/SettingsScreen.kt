@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,21 +20,16 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
@@ -53,10 +47,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.io.File
 import kotlin.math.roundToInt
@@ -123,27 +117,31 @@ fun SettingsScreen(app: ShokzApp, actions: Actions, onClose: () -> Unit) {
                     when (open) {
                         Part.YouTube -> YouTubeSection(app, actions, draft) { draft = it }
                         Part.Books -> {
-                            Heading(stringResource(R.string.server))
-                            Caption(stringResource(R.string.connect_your_audiobookshelf_server_to_browse_and))
-                            AccountSection(app)
-                            HorizontalDivider()
-                            Heading(stringResource(R.string.audio))
-                            Toggle(stringResource(R.string.same_sound_on_both_sides), draft.sameAudioBooks) { draft = draft.copy(sameAudioBooks = it) }
-                            Caption(stringResource(R.string.mix_the_left_and_right_channels_so))
-                            HorizontalDivider()
-                            Heading(stringResource(R.string.chapter_announcements))
-                            Caption(stringResource(R.string.add_a_spoken_introduction_before_each_exported))
+                            SettingsCard(stringResource(R.string.server)) { CardBody { AccountSection(app) } }
+                            SettingsCard(stringResource(R.string.audio)) {
+                                SwitchRow(stringResource(R.string.same_sound_on_both_sides),
+                                    stringResource(R.string.mix_the_left_and_right_channels_so), draft.sameAudioBooks) {
+                                    draft = draft.copy(sameAudioBooks = it)
+                                }
+                            }
                             Announcements(app, draft) { draft = it }
                         }
-                        Part.LocalFiles -> {
-                            Toggle(stringResource(R.string.same_sound_on_both_sides), draft.sameAudioLocal) { draft = draft.copy(sameAudioLocal = it) }
-                            Caption(stringResource(R.string.mix_the_left_and_right_channels_of))
-                        }
+                        Part.LocalFiles ->
+                            SettingsCard(stringResource(R.string.audio)) {
+                                SwitchRow(stringResource(R.string.same_sound_on_both_sides),
+                                    stringResource(R.string.mix_the_left_and_right_channels_of), draft.sameAudioLocal) {
+                                    draft = draft.copy(sameAudioLocal = it)
+                                }
+                            }
                         Part.Updates -> Updates(app, actions, draft) { draft = it }
                         Part.Help -> {
-                            Caption(stringResource(R.string.review_how_to_connect_your_headset_find))
-                            OutlinedButton(actions.tour, Modifier.fillMaxWidth()) { Text(stringResource(R.string.guided_tour)) }
-                            Engine(app)
+                            SettingsCard(stringResource(R.string.guided_tour)) {
+                                CardBody {
+                                    Caption(stringResource(R.string.review_how_to_connect_your_headset_find))
+                                    FilledTonalButton(actions.tour, Modifier.fillMaxWidth()) { Text(stringResource(R.string.guided_tour)) }
+                                }
+                            }
+                            SettingsCard(stringResource(R.string.youtube_engine)) { CardBody { Engine(app) } }
                         }
                         Part.About -> About()
                     }
@@ -233,56 +231,43 @@ private fun Index(app: ShokzApp, draft: Config, shown: Part?, open: (Part) -> Un
     val connection by app.connection.collectAsState()
 
     @Composable
-    fun row(part: Part, summary: String? = null) =
-        ListItem(
-            headlineContent = { Text(stringResource(part.title)) },
-            supportingContent = {
-                Column {
-                    Text(stringResource(part.description))
-                    summary?.let { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                }
-            },
-            trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
-            modifier = Modifier.clickable { open(part) },
-            colors =
-                ListItemDefaults.colors(
-                    containerColor =
-                        if (part == shown) MaterialTheme.colorScheme.secondaryContainer
-                        else androidx.compose.ui.graphics.Color.Transparent),
-        )
+    fun row(part: Part, icon: Int, summary: String? = null) =
+        LinkRow(stringResource(part.title), summary ?: stringResource(part.description), painterResource(icon), part == shown) {
+            open(part)
+        }
 
-    Column(Modifier.tourTarget("accounts")) {
-        row(Part.YouTube, if (cookies == null) stringResource(R.string.not_connected) else stringResource(R.string.connected))
-        row(Part.Books, connection?.let { stringResource(R.string.connected_as, it.username) } ?: stringResource(R.string.not_connected))
+    Column(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp)) {
+        SettingsCard(stringResource(R.string.settings_sources)) {
+            Column(Modifier.tourTarget("accounts")) {
+                row(Part.YouTube, R.drawable.ic_music,
+                    if (cookies == null) stringResource(R.string.not_connected) else stringResource(R.string.connected))
+                Hairline(64)
+                row(Part.Books, R.drawable.ic_book,
+                    connection?.let { stringResource(R.string.connected_as, it.username) } ?: stringResource(R.string.not_connected))
+            }
+            Hairline(64)
+            row(Part.LocalFiles, R.drawable.ic_folder,
+                if (draft.sameAudioLocal) stringResource(R.string.same_sound_on_both_sides) else stringResource(R.string.stereo))
+        }
+        SettingsCard(stringResource(R.string.settings_app)) {
+            row(Part.Updates, R.drawable.ic_download, stringResource(R.string.version_number, BuildConfig.VERSION_NAME))
+            Hairline(64)
+            row(Part.Help, R.drawable.ic_help)
+            Hairline(64)
+            row(Part.About, R.drawable.ic_info)
+        }
     }
-    row(Part.LocalFiles, if (draft.sameAudioLocal) stringResource(R.string.same_sound_on_both_sides) else stringResource(R.string.stereo))
-    HorizontalDivider()
-    row(Part.Updates, stringResource(R.string.version_number, BuildConfig.VERSION_NAME))
-    row(Part.Help)
-    row(Part.About)
 }
-
-@Composable
-private fun Heading(text: String) =
-    Text(text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
 
 @Composable
 private fun Caption(text: String) =
     Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 @Composable
-private fun Toggle(label: String, value: Boolean, onChange: (Boolean) -> Unit) =
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f))
-        Switch(value, onChange)
-    }
-
-@Composable
 private fun <T> Choice(label: String, current: T, options: List<T>, name: (T) -> String, onChange: (T) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    Caption(label)
     Box {
-        OutlinedButton({ open = true }, Modifier.fillMaxWidth()) { Text(name(current)) }
+        LinkRow(label, name(current)) { open = true }
         DropdownMenu(
             open,
             { open = false },
@@ -307,28 +292,38 @@ private fun YouTubeSection(app: ShokzApp, actions: Actions, draft: Config, onCha
     val resources = LocalResources.current
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     val cookies by app.youtubeCookies.collectAsState()
-    if (cookies == null) {
-        Caption(resources.getString(R.string.connect_to_see_my_playlists_google_own))
-        Button(actions.signIn, Modifier.fillMaxWidth()) { Text(resources.getString(R.string.connect_youtube_music)) }
-    } else {
-        Text(resources.getString(R.string.connected))
-        OutlinedButton(app::signOut, Modifier.fillMaxWidth()) { Text(resources.getString(R.string.disconnect)) }
-    }
-    Caption(resources.getString(R.string.choose_the_country_used_for_the_local))
-    Choice(
-        resources.getString(R.string.chart_region),
-        draft.region,
-        listOf("") + Regions.all,
-        {
-            when (it) {
-                "" -> resources.getString(R.string.automatic_detected_from_your_connection)
-                Regions.GLOBAL -> resources.getString(R.string.global)
-                else -> Regions.name(it, locale)
+    SettingsCard(resources.getString(R.string.settings_account)) {
+        CardBody {
+            if (cookies == null) {
+                Caption(resources.getString(R.string.connect_to_see_my_playlists_google_own))
+                Button(actions.signIn, Modifier.fillMaxWidth()) { Text(resources.getString(R.string.connect_youtube_music)) }
+            } else {
+                Text(resources.getString(R.string.connected))
+                FilledTonalButton(app::signOut, Modifier.fillMaxWidth()) { Text(resources.getString(R.string.disconnect)) }
             }
-        },
-    ) { onChange(draft.copy(region = it)) }
-    Toggle(resources.getString(R.string.same_sound_on_both_sides), draft.sameAudioYoutube) { onChange(draft.copy(sameAudioYoutube = it)) }
-    Caption(resources.getString(R.string.mix_the_left_and_right_channels_so))
+        }
+    }
+    SettingsCard {
+        Choice(
+            resources.getString(R.string.chart_region),
+            draft.region,
+            listOf("") + Regions.all,
+            {
+                when (it) {
+                    "" -> resources.getString(R.string.automatic_detected_from_your_connection)
+                    Regions.GLOBAL -> resources.getString(R.string.global)
+                    else -> Regions.name(it, locale)
+                }
+            },
+        ) { onChange(draft.copy(region = it)) }
+        CardBody { Caption(resources.getString(R.string.choose_the_country_used_for_the_local)) }
+    }
+    SettingsCard(resources.getString(R.string.audio)) {
+        SwitchRow(resources.getString(R.string.same_sound_on_both_sides),
+            resources.getString(R.string.mix_the_left_and_right_channels_so), draft.sameAudioYoutube) {
+            onChange(draft.copy(sameAudioYoutube = it))
+        }
+    }
 }
 
 @Composable
@@ -341,7 +336,7 @@ private fun AccountSection(app: ShokzApp) {
         Text(resources.getString(R.string.signed_in_as, it.username))
         Caption(it.server)
         TestBookConnection(it)
-        OutlinedButton({ app.connect(null) }, Modifier.fillMaxWidth()) { Text(resources.getString(R.string.forget_this_server)) }
+        FilledTonalButton({ app.connect(null) }, Modifier.fillMaxWidth()) { Text(resources.getString(R.string.forget_this_server)) }
         return
     }
     var server by rememberSaveable { mutableStateOf("") }
@@ -385,7 +380,7 @@ private fun TestBookConnection(connection: Audiobookshelf) {
     var testing by remember(connection) { mutableStateOf(false) }
     var result by remember(connection) { mutableStateOf<String?>(null) }
     var error by remember(connection) { mutableStateOf<String?>(null) }
-    OutlinedButton(
+    FilledTonalButton(
         {
             testing = true
             result = null
@@ -419,59 +414,82 @@ private fun Announcements(app: ShokzApp, draft: Config, onChange: (Config) -> Un
     val resources = LocalResources.current
     val books = draft.books
     fun set(value: BookOptions) = onChange(draft.copy(books = value))
-    Toggle(resources.getString(R.string.announce_the_book_before_chapter_1), books.announce) { set(books.copy(announce = it)) }
-    if (books.announce) {
-        OutlinedTextField(books.template, { set(books.copy(template = it)) }, Modifier.fillMaxWidth(),
-            label = { Text(resources.getString(R.string.first_chapter)) })
-    }
-    Toggle(resources.getString(R.string.announce_the_following_chapters), books.announceChapters) { set(books.copy(announceChapters = it)) }
-    if (books.announceChapters) {
-        OutlinedTextField(books.chapterTemplate, { set(books.copy(chapterTemplate = it)) }, Modifier.fillMaxWidth(),
-            label = { Text(resources.getString(R.string.other_chapters)) })
-    }
-    val variables = BookOptions.variables.joinToString(" ") { "$$it" }
-    Caption(resources.getString(R.string.variables, variables))
-    Choice(resources.getString(R.string.piper_voice), Voices.of(books.voice), Voices.all, Voice::label) { set(books.copy(voice = it.code)) }
-    Caption(resources.getString(R.string.speed_percent, books.rate))
-    Caption(resources.getString(R.string.change_how_quickly_the_chapter_announcements_are))
-    Slider(books.rate.toFloat(), { set(books.copy(rate = it.roundToInt())) }, valueRange = 60f..120f)
     val voice = Voices.of(books.voice)
     val progress by app.voices.progress.collectAsState()
     val player by app.player.state.collectAsState()
     val id = "voice:${voice.code}:${books.rate}"
-    OutlinedButton(
-        {
-            app.player.toggle(
-                Playable(id, resources.getString(R.string.voice_preview, voice.label), inSystem = false) { _ ->
-                    val output = File(context.cacheDir, "listen/preview.wav").apply { parentFile?.mkdirs() }
-                    app.speech.synthesize(voice.sample, voice, books.rate, output)
-                    Source.Local(output)
-                })
-        },
-        Modifier.fillMaxWidth(),
-    ) { Text(if (player.id == id && player.playing) resources.getString(R.string.pause_preview) else resources.getString(R.string.preview_the_voice)) }
-    progress?.let { (code, fraction) ->
-        Caption(resources.getString(R.string.downloading_item, Voices.of(code).label))
-        LinearProgressIndicator({ fraction }, Modifier.fillMaxWidth())
+    SettingsCard(resources.getString(R.string.chapter_announcements)) {
+        SwitchRow(resources.getString(R.string.announce_the_book_before_chapter_1), null, books.announce) {
+            set(books.copy(announce = it))
+        }
+        Hairline()
+        SwitchRow(resources.getString(R.string.announce_the_following_chapters), null, books.announceChapters) {
+            set(books.copy(announceChapters = it))
+        }
+        CardBody {
+            Caption(resources.getString(R.string.add_a_spoken_introduction_before_each_exported))
+            if (books.announce) {
+                OutlinedTextField(books.template, { set(books.copy(template = it)) }, Modifier.fillMaxWidth(),
+                    label = { Text(resources.getString(R.string.first_chapter)) })
+            }
+            if (books.announceChapters) {
+                OutlinedTextField(books.chapterTemplate, { set(books.copy(chapterTemplate = it)) }, Modifier.fillMaxWidth(),
+                    label = { Text(resources.getString(R.string.other_chapters)) })
+            }
+            val variables = BookOptions.variables.joinToString(" ") { "$$it" }
+            Caption(resources.getString(R.string.variables, variables))
+        }
     }
-    if (player.id == id && player.error.isNotEmpty()) Text(player.error, color = MaterialTheme.colorScheme.error)
-    if (!app.voices.installed(voice) && progress == null) {
-        Caption(resources.getString(R.string.the_voice_about_65_mb_is_downloaded))
+    SettingsCard {
+        Choice(resources.getString(R.string.piper_voice), Voices.of(books.voice), Voices.all, Voice::label) {
+            set(books.copy(voice = it.code))
+        }
+        Hairline()
+        CardBody {
+            Caption(resources.getString(R.string.speed_percent, books.rate))
+            Caption(resources.getString(R.string.change_how_quickly_the_chapter_announcements_are))
+            Slider(books.rate.toFloat(), { set(books.copy(rate = it.roundToInt())) }, valueRange = 60f..120f)
+                FilledTonalButton(
+                    {
+                        app.player.toggle(
+                            Playable(id, resources.getString(R.string.voice_preview, voice.label), inSystem = false) { _ ->
+                                val output = File(context.cacheDir, "listen/preview.wav").apply { parentFile?.mkdirs() }
+                                app.speech.synthesize(voice.sample, voice, books.rate, output)
+                                Source.Local(output)
+                            })
+                    },
+                    Modifier.fillMaxWidth(),
+                ) { Text(if (player.id == id && player.playing) resources.getString(R.string.pause_preview) else resources.getString(R.string.preview_the_voice)) }
+                progress?.let { (code, fraction) ->
+                    Caption(resources.getString(R.string.downloading_item, Voices.of(code).label))
+                    LinearProgressIndicator({ fraction }, Modifier.fillMaxWidth())
+                }
+                if (player.id == id && player.error.isNotEmpty()) Text(player.error, color = MaterialTheme.colorScheme.error)
+                if (!app.voices.installed(voice) && progress == null) {
+                    Caption(resources.getString(R.string.the_voice_about_65_mb_is_downloaded))
+                }
+        }
     }
 }
 
 @Composable
 private fun Updates(app: ShokzApp, actions: Actions, draft: Config, onChange: (Config) -> Unit) {
     val state by app.updates.state.collectAsState()
-    Text(stringResource(R.string.version_number, BuildConfig.VERSION_NAME))
-    Toggle(stringResource(R.string.check_for_updates_at_startup), draft.checkUpdates) { onChange(draft.copy(checkUpdates = it)) }
-    Caption(stringResource(R.string.check_for_a_new_app_version_when))
-    UpdateStatus(app, actions)
-    OutlinedButton(
-        { app.updates.check() },
-        Modifier.fillMaxWidth(),
-        enabled = state.stage != UpdateStage.Checking && state.stage != UpdateStage.Downloading,
-    ) { Text(stringResource(R.string.check_now)) }
+    SettingsCard(stringResource(R.string.version_number, BuildConfig.VERSION_NAME)) {
+        SwitchRow(stringResource(R.string.check_for_updates_at_startup),
+            stringResource(R.string.check_for_a_new_app_version_when), draft.checkUpdates) {
+            onChange(draft.copy(checkUpdates = it))
+        }
+        Hairline()
+        CardBody {
+            UpdateStatus(app, actions)
+            FilledTonalButton(
+                { app.updates.check() },
+                Modifier.fillMaxWidth(),
+                enabled = state.stage != UpdateStage.Checking && state.stage != UpdateStage.Downloading,
+            ) { Text(stringResource(R.string.check_now)) }
+        }
+    }
 }
 
 /** Where the update stands. A dialog has its own row for the [buttons]. */
@@ -544,7 +562,7 @@ private fun Engine(app: ShokzApp) {
     var message by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     Caption(resources.getString(R.string.if_downloads_start_failing_update_the_youtube, BuildConfig.YTDLP_VERSION))
-    OutlinedButton(
+    FilledTonalButton(
         {
             busy = true
             scope.launch {
@@ -570,12 +588,16 @@ private fun About() {
     val context = LocalContext.current
     val browser = LocalUriHandler.current
     var changelog by remember { mutableStateOf<String?>(null) }
-    OutlinedButton(
-        { changelog = context.assets.open("CHANGELOG.md").bufferedReader().readText() },
-        Modifier.fillMaxWidth(),
-    ) { Text(stringResource(R.string.what_new)) }
-    Button({ browser.openUri(SUPPORT_URL) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.buy_me_a_coffee)) }
-    Caption(stringResource(R.string.licensing_summary))
+    SettingsCard {
+        CardBody {
+            FilledTonalButton(
+                { changelog = context.assets.open("CHANGELOG.md").bufferedReader().readText() },
+                Modifier.fillMaxWidth(),
+            ) { Text(stringResource(R.string.what_new)) }
+            Button({ browser.openUri(SUPPORT_URL) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.buy_me_a_coffee)) }
+            Caption(stringResource(R.string.licensing_summary))
+        }
+    }
     changelog?.let { text ->
         GlassAlertDialog(
             onDismissRequest = { changelog = null },

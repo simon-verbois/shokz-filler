@@ -163,7 +163,7 @@ fun MusicScreen(app: ShokzApp, actions: Actions) {
                     listOf(if (country.isEmpty()) stringResource(R.string.top_100) else stringResource(R.string.top_100_2, country), stringResource(R.string.top_100_world), stringResource(R.string.my_playlists))
                 val pager = rememberPagerState { titles.size }
                 GlassPage({
-                    GlassTopBar(title = { BarTitle(stringResource(R.string.yt_music)) }, navigation = { Logo() }) {
+                    GlassTopBar(title = { BarTitle(stringResource(R.string.yt_music)) }) {
                         IconButton({ browser.searching = true }, Modifier.tourTarget("search")) {
                             Icon(Icons.Default.Search, stringResource(R.string.search))
                         }

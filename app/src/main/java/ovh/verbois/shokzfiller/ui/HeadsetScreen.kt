@@ -93,13 +93,14 @@ fun HeadsetScreen(app: ShokzApp, actions: Actions) {
             } else {
                 GlassTopBar(
                     title = { Title(files.path ?: resources.getString(R.string.headset), files.device?.title.orEmpty()) },
-                    navigation = {
+                    navigation =
                         if (files.path != null) {
-                            IconButton({ files.up() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, resources.getString(R.string.back)) }
+                            {
+                                IconButton({ files.up() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, resources.getString(R.string.back)) }
+                            }
                         } else {
-                            Logo()
-                        }
-                    },
+                            null
+                        },
                 ) {
                     if (available && files.path == null) {
                         Action(R.drawable.ic_new_folder, resources.getString(R.string.new_folder)) { creating = true }

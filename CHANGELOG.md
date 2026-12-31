@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The logo at the top left of the pages is gone, leaving more room for their names.
+
+- Redesigned settings: grouped glass cards with icons, and each switch explained on its own row.
+
 - The app icon no longer shows a round outline inside rounded-square icons, as on Samsung One UI.
 
 ## 2026.53.12 - 2026-12-31

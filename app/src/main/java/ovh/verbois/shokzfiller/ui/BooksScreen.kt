@@ -47,7 +47,7 @@ fun BooksScreen(app: ShokzApp, actions: Actions) {
             if (books.searching) {
                 SearchBar(books.query, stringResource(R.string.title_or_author), { books.query = it }, { books.show(0) }, books::closeSearch)
             } else {
-                GlassTopBar(title = { BarTitle(stringResource(R.string.audiobookshelf)) }, navigation = { Logo() }) {
+                GlassTopBar(title = { BarTitle(stringResource(R.string.audiobookshelf)) }) {
                     if (connection != null) {
                         IconButton({ books.searching = true }) { Icon(Icons.Default.Search, stringResource(R.string.search)) }
                         OverflowMenu(listOf(MenuItem(stringResource(R.string.refresh)) { books.show(books.number, force = true) }))

@@ -75,7 +75,6 @@ fun TransfersScreen(app: ShokzApp, actions: Actions) {
             val done = items.count { !it.stage.active }
             GlassTopBar(
                 title = { Title(stringResource(R.string.transfers), if (items.isEmpty()) "" else stringResource(R.string.transfers_finished_count, done, items.size)) },
-                navigation = { Logo() },
             ) {
                 OverflowMenu(
                     listOf(

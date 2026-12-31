@@ -59,12 +59,6 @@ import ovh.verbois.shokzfiller.R
 import ovh.verbois.shokzfiller.ShokzApp
 import ovh.verbois.shokzfiller.player.Playable
 
-/** The logo, top left of every main page as in the desktop sidebar. */
-@Composable
-fun Logo() =
-    androidx.compose.foundation.Image(
-        painterResource(R.drawable.logo), stringResource(R.string.shokz_filler), Modifier.padding(start = 4.dp).size(40.dp))
-
 @Composable
 fun Glyph(@DrawableRes id: Int, description: String?, modifier: Modifier = Modifier) =
     Icon(painterResource(id), description, modifier.size(24.dp))

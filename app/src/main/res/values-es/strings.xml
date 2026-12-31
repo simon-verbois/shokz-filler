@@ -251,4 +251,8 @@
     <string name="what_new_support">Novedades y asistencia</string>
     <string name="you_have_the_latest_version">Tienes la última versión.</string>
     <string name="yt_dlp_is_ready">yt-dlp %1$s está listo</string>
+    <string name="settings_sources">Fuentes</string>
+    <string name="settings_app">Aplicación</string>
+    <string name="settings_account">Cuenta</string>
+    <string name="youtube_engine">Motor de YouTube</string>
 </resources>

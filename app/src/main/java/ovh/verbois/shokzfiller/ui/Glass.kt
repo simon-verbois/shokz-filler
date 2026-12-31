@@ -355,18 +355,18 @@ fun BarTitle(text: String) =
 @Composable
 fun GlassTopBar(
     title: @Composable () -> Unit,
-    navigation: @Composable () -> Unit = {},
+    navigation: (@Composable () -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
 ) =
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) {
             GlassBox {
                 Row(Modifier.heightIn(min = 48.dp).padding(end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    navigation()
+                    navigation?.invoke()
                     CompositionLocalProvider(
                         LocalTextStyle provides MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp, fontWeight = FontWeight.Bold),
                     ) {
-                        Box(Modifier.padding(start = 6.dp)) { title() }
+                        Box(Modifier.padding(start = if (navigation == null) 16.dp else 6.dp)) { title() }
                     }
                 }
             }

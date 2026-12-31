@@ -251,4 +251,8 @@
     <string name="what_new_support">Nieuw in de app en ondersteuning</string>
     <string name="you_have_the_latest_version">Je hebt de nieuwste versie.</string>
     <string name="yt_dlp_is_ready">yt-dlp %1$s is klaar</string>
+    <string name="settings_sources">Bronnen</string>
+    <string name="settings_app">App</string>
+    <string name="settings_account">Account</string>
+    <string name="youtube_engine">YouTube-engine</string>
 </resources>
