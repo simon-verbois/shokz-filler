@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The app icon no longer shows a round outline inside rounded-square icons, as on Samsung One UI.
+
 ## 2026.53.12 - 2026-12-31
 
 - New app icon: the real headset, on light liquid glass.
