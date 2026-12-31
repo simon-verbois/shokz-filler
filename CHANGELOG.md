@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2026.53.13 - 2026-12-31
+
 - The logo at the top left of the pages is gone, leaving more room for their names.
 
 - Redesigned settings: grouped glass cards with icons, and each switch explained on its own row.
