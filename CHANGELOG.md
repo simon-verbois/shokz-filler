@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2026.53.13 - 2026-12-31
+
 - The app icon no longer shows a round outline inside rounded-square icons, as on Samsung One UI.
 
 ## 2026.53.12 - 2026-12-31
