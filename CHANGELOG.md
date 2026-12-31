@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2026.53.12 - 2026-12-31
+
 - New app icon: the real headset, on light liquid glass.
 
 ## 2026.53.11 - 2026-12-31
